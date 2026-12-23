@@ -11,7 +11,7 @@
 <script>
 /* ใช้เมื่อฝากหน้านี้ไว้ที่ GitHub: วาง URL ของ Web app (ลงท้ายด้วย /exec) ระหว่างเครื่องหมาย ''
    ถ้าเปิดผ่านลิงก์ Apps Script โดยตรง ปล่อยว่างไว้ได้ */
-const API_URL = 'https://script.google.com/macros/s/AKfycbzk24OfMwr12YNMuKYNWqQwjx3EkyTe9o-bZTNCaVV4fadYStXQp9kR4o3EMf1cUnnXKQ/exec';
+const API_URL = '';
 </script>
 <style>
 :root{color-scheme:light;--maroon:#7a1230;--gold:#d9b13b;--navy:#1f3a6e;--teal:#0f6e68;--purple:#623a96;--orange:#a84a08;--green:#14532d;--red:#e00000;
@@ -150,7 +150,7 @@ footer{text-wrap:balance;background:#0b3d20;color:#a7f3a0;text-align:center;padd
   <div id="top"></div>
   <div class="grid" id="grid">
     <section class="card" id="mapcard">
-      <div id="maphead"><h3 id="maptitle">แผนที่เป้าหมายการตรวจ</h3><span id="mapbtns" class="bar" style="margin:0"></span></div>
+      <div id="maphead"><h3 id="maptitle">แผนที่สถานการณ์</h3><span id="mapbtns" class="bar" style="margin:0"></span></div>
       <div id="mapbox"><div id="map"></div><div class="lockmsg" id="maplock"></div><div id="pop" hidden></div></div>
     </section>
     <div id="side"></div>
@@ -374,7 +374,7 @@ function home(){
   const s=perStats(),n=x=>s?x:'–',pm=S.per==='all'?'':'';
   $('#top').innerHTML=`<div class="bar"><h2>ภาพรวมทั้งจังหวัด</h2>${btn('add','add','บันทึกรายงาน','add')}${btn('print','print','พิมพ์รายงาน','print')}</div>
   ${perBar()}<div class="kpis"><div class="kpi k1"><b class="num">${n(s?.patients)}</b><span>${S.per==='all'?'ผู้ป่วยทั้งหมด (ราย)':'ผู้ป่วยที่ตรวจเยี่ยม (ราย)'}</span></div><div class="kpi k2"><b class="num">${n(s?.visits)}</b><span>${S.per==='all'?'ตรวจเยี่ยมสะสม (ครั้ง)':'ตรวจเยี่ยม (ครั้ง)'}</span></div><div class="kpi k3"><b class="num">${n(S.per==='all'?S.summary?.month:s?.visits)}</b><span>${S.per==='all'?'ตรวจเยี่ยมเดือนนี้ (ครั้ง)':'ครั้ง ในช่วงที่เลือก'}</span></div><div class="kpi k4"><b class="num">${n(s?.stations.filter(x=>x.visits).length)}/11</b><span>สภ. ที่รายงานแล้ว</span></div></div>`;
-  $('#maptitle').textContent='แผนที่เป้าหมายการตรวจ';$('#side').innerHTML=stationCard();
+  $('#maptitle').textContent='แผนที่สถานการณ์';$('#side').innerHTML=stationCard();
   const l=perPats();
   $('#below').innerHTML=S.loaded?`<section class="card"><h3 class="h-teal">${S.per==='all'?'รายงานล่าสุด':'รายงานการตรวจเยี่ยม'+esc(perTxt())}</h3>${l.slice(0,S.per==='all'?10:100).map(p=>ptRow(p,1)).join('')||(S.per==='all'?'<div class="empty">ยังไม่มีรายงาน กด "บันทึกรายงาน" เพื่อเริ่มรายแรก</div>':'<div class="empty">ไม่มีการตรวจเยี่ยมในช่วงนี้</div>')}</section>`+repCard():'';
   drawPins(l);if(S.loaded)fit(l);
@@ -420,15 +420,13 @@ function renderForm(){
   <fieldset><h3 class="h-green">วันเวลา พิกัด และสถานที่ (อัตโนมัติ)</h3><div class="f">
     <div>วันเวลา<br><span id="now" style="font-weight:400"></span></div><div>พิกัด<br><span id="geo" style="font-weight:400"></span></div>
     <div class="w">สถานที่<br><span id="plc" style="font-weight:400"></span></div>
-    <div class="w"><div id="fmap"></div><p class="mute" style="font-weight:400;margin:6px 0">ระบบปักหมุดตามพิกัด GPS ตอนถ่ายภาพ ลากหมุดหรือแตะแผนที่เพื่อปรับได้</p>${btn('sm add','locate','อ่านพิกัดปัจจุบัน','pin')}</div></div></fieldset>
+    <div class="w"><p class="mute" style="font-weight:400;margin:0 0 8px">ระบบบันทึกพิกัดตาม GPS ตอนถ่ายภาพโดยอัตโนมัติ และใช้ปักหมุดสีแดงบนแผนที่สถานการณ์</p>${btn('sm add','locate','อ่านพิกัดปัจจุบัน','pin')}</div></div></fieldset>
   <p class="err" id="ferr" role="alert"></p>
   ${F.edit?`<div class="bar" style="margin-bottom:8px"><button type="button" class="btn" id="delv" style="flex:1;min-height:46px;background:#b3261e;color:#fff">ลบรายงานการตรวจเยี่ยมครั้งนี้</button></div>`:''}<div class="bar">${btn('back','cancel','ย้อนกลับ','back')}<button class="btn add" style="flex:1;min-height:54px;font-size:18px">${F.edit?'บันทึกการแก้ไข':'บันทึกรายงาน'}</button></div></form>`;
   if($('#delv'))$('#delv').onclick=delVisit;$('#form').onsubmit=submit;$('#form').addEventListener('input',e=>e.target.classList.remove('bad'));$('#cam').onchange=$('#pick').onchange=addFiles;
   $('#form').elements.relSel.onchange=e=>{$('#relOtherBox').hidden=e.target.value!=='other';if(e.target.value==='other')$('#form').elements.relOther.focus()};$('#form').elements.name.oninput=$('#form').elements.station.onchange=dupCheck;
   clearInterval(clock);const tick=()=>{const e=$('#now');if(!e)return clearInterval(clock);e.textContent=F.edit?dt(F.time):dt(Date.now(),{second:'2-digit'})};tick();clock=setInterval(tick,1000);
-  if(window.L){
-    fmap=L.map('fmap').fitBounds(PROVINCE);tiles(fmap);fpin=null;fmap.on('click',e=>setGeo(e.latlng.lat,e.latlng.lng,'ปักหมุดเอง'));
-  }else fmap=null;
+  fmap=null;fpin=null;
   previews();showGeo();photoPin();if(!F.edit&&F.data.lat==null)locate();
 }
 function dupCheck(){
@@ -439,10 +437,10 @@ function dupCheck(){
 function readForm(){const f=$('#form').elements;for(const k of['station','name','age','address','phone','symptom','relative','relPhone','visitor','visitorPhone','note'])F.data[k]=f[k].value.trim();{const sel=f.relSel.value;F.data.relation=sel==='other'?f.relOther.value.trim():sel}F.data.recorder=F.edit?(store.get('mh_vis')||F.data.visitor):F.data.visitor}
 let gseq=0;
 function locate(){
-  if(!navigator.geolocation){F.gmsg='อุปกรณ์นี้อ่านพิกัดไม่ได้ แตะแผนที่เพื่อปักหมุดเอง';return showGeo()}
+  if(!navigator.geolocation){F.gmsg='อุปกรณ์นี้อ่านพิกัดไม่ได้ ลองกดปุ่ม อ่านพิกัดปัจจุบัน อีกครั้ง';return showGeo()}
   F.gmsg='กำลังอ่านพิกัด...';showGeo();const f=F,q=++gseq;
   navigator.geolocation.getCurrentPosition(p=>{if(F===f&&q===gseq&&$('#form'))setGeo(p.coords.latitude,p.coords.longitude,`GPS ±${Math.round(p.coords.accuracy)} ม.`)},
-    ()=>{if(F===f&&q===gseq&&$('#form')){F.gmsg='อ่านพิกัดไม่ได้ เปิด GPS และอนุญาตตำแหน่ง หรือแตะแผนที่เพื่อปักหมุดเอง';showGeo()}},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+    ()=>{if(F===f&&q===gseq&&$('#form')){F.gmsg='อ่านพิกัดไม่ได้ เปิด GPS และอนุญาตตำแหน่ง แล้วกดปุ่ม อ่านพิกัดปัจจุบัน';showGeo()}},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
 }
 async function setGeo(lat,lng,src){
   const f=F,q=++gseq;F.gmsg='';Object.assign(F.data,{lat:+lat.toFixed(6),lng:+lng.toFixed(6),geoSrc:src,place:''});F.pl='กำลังหาชื่อสถานที่...';showGeo();if(!PSRC.test(src))photoPin();
