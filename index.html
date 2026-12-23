@@ -11,7 +11,7 @@
 <script>
 /* ใช้เมื่อฝากหน้านี้ไว้ที่ GitHub: วาง URL ของ Web app (ลงท้ายด้วย /exec) ระหว่างเครื่องหมาย ''
    ถ้าเปิดผ่านลิงก์ Apps Script โดยตรง ปล่อยว่างไว้ได้ */
-const API_URL = 'https://script.google.com/macros/s/AKfycbzKHoswmi0_68I6wi1AXsqd0M6Q-UXe_xOPJBXeoglaVNuQhAoFAVtnPmmhkyjoPpLlew/exec';
+const API_URL = '';
 </script>
 <style>
 :root{color-scheme:light;--maroon:#7a1230;--gold:#d9b13b;--navy:#1f3a6e;--teal:#0f6e68;--purple:#623a96;--orange:#a84a08;--green:#14532d;--red:#e00000;
@@ -37,6 +37,8 @@ main.wrap{flex:1;padding-top:16px;padding-bottom:28px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
 .bar h2{font-size:clamp(20px,2.4vw,26px);flex:1 1 260px;color:var(--maroon)}
 /* ตัวเลขสรุป */
+.seg{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap;align-items:center}.seg button{flex:1;min-width:0;padding:0 4px;white-space:nowrap;font-size:15px;min-height:44px;border:2px solid #0b2a6b;background:#fff;color:#0b2a6b;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}.seg button.on{background:#0b2a6b;color:#fff}.seg .rng{flex-basis:100%;font-size:13px;color:#555;margin-top:2px}
+.rrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 2px;border-bottom:1px solid #e3e7ef}.rrow small{grid-column:1/3;color:#666}.rrow span:nth-child(2){text-align:right}.rdet summary{display:flex;justify-content:space-between;gap:8px;padding:11px 4px;cursor:pointer;border-bottom:1px solid #e3e7ef}.rdet[open] summary{background:#eef2fa}.rdet .rrow{padding-left:12px}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
 .kpi{color:#fff;border-radius:var(--r);padding:12px 16px}
 .kpi b{display:block;font-size:32px;line-height:1.15}.kpi span{font-weight:600}
@@ -228,6 +230,39 @@ async function load(){
     return true;
   }catch(e){toast(e.message,1);return false}finally{busy()}
 }
+const PER=[['day','รายวัน'],['week','รายสัปดาห์'],['month','รายเดือน'],['all','ทั้งหมด']];S.per='all';
+const bkk=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'});
+function perRange(){const now=Date.now(),t=bkk(now);
+  if(S.per==='day')return[t,t,'วันนี้ '+day(now)];
+  if(S.per==='week')return[bkk(now-6*864e5),t,'7 วันล่าสุด '+day(now-6*864e5)+' – '+day(now)];
+  if(S.per==='month')return[t.slice(0,8)+'01',t,'เดือน '+new Date(now).toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',month:'long',year:'numeric'})];
+  return null}
+const inPer=v=>{const r=perRange();if(!r)return true;const d=bkk(v.time);return d>=r[0]&&d<=r[1]};
+function perPats(s){
+  const l=patsOf(s);if(S.per==='all')return l;
+  return l.map(p=>{const vs=p.visits.filter(inPer);if(!vs.length)return null;const g=vs.find(v=>v.lat!=null&&v.lng!=null);
+    return{...p,visits:vs,last:vs[0],shot:vs.some(v=>v.photoCount),ll:g?[g.lat,g.lng]:p.ll}}).filter(Boolean)}
+function perStats(){
+  if(S.per==='all'||!S.loaded)return S.summary;
+  const st=S.summary.stations.map(x=>{const vs=S.rows.filter(v=>v.station===x.station&&inPer(v));return{station:x.station,patients:new Set(vs.map(v=>v.pid||v.id)).size,visits:vs.length,last:vs.length?vs[0].time:null}});
+  return{...S.summary,stations:st,patients:st.reduce((a,x)=>a+x.patients,0),visits:st.reduce((a,x)=>a+x.visits,0)}}
+const perBar=()=>{const r=perRange();return`<div class="seg" role="group" aria-label="ช่วงเวลารายงาน">${PER.map(([k,t])=>`<button type="button" class="${S.per===k?'on':''}" data-act="per" data-arg="${k}">${t}</button>`).join('')}${r?`<span class="rng">ช่วงที่แสดง: ${esc(r[2])}</span>`:''}</div>`};
+const perTxt=()=>{const r=perRange();return r?' ('+PER.find(x=>x[0]===S.per)[1]+' · '+r[2]+')':''};
+const RANK=/^(พล\.?ต\.?[อทต]\.?|พล\.?ต\.?|พ\.?ต\.?[อทต]\.?|ร\.?ต\.?[อทต]\.?|ด\.?ต\.?|จ\.?ส\.?ต\.?|ส\.?ต\.?[อทต]\.?|นาย|นางสาว|นาง)/;
+const repKey=n=>String(n).replace(/[\s.]/g,'').replace(RANK,'');
+function repStats(s){
+  const m=new Map();
+  for(const v of S.rows){if(s&&v.station!==s||!inPer(v))continue;const nm=String(v.visitor||v.recorder||'').trim()||'(ไม่ระบุชื่อ)';
+    const k=v.station+'|'+repKey(nm);if(!m.has(k))m.set(k,{station:v.station,name:nm,visits:0,pts:new Set(),last:0});
+    const r=m.get(k);r.visits++;r.pts.add(v.pid||v.id);if(v.time>r.last){r.last=v.time;r.name=nm}}
+  return[...m.values()].map(r=>({...r,patients:r.pts.size})).sort((a,b)=>b.visits-a.visits||b.last-a.last)}
+const repRows=l=>l.map(r=>`<div class="rrow"><b>${esc(r.name)}</b><span><span class="num">${r.visits}</span> ครั้ง</span><small>ผู้ป่วย ${r.patients} ราย · ล่าสุด ${day(r.last)}</small></div>`).join('');
+function repCard(s){
+  if(!S.loaded)return'';const l=repStats(s);
+  const head=`<h3 class="h-navy">สถิติจำนวนครั้งของผู้รายงานแต่ละนาย${s?'':' แยกตาม สภ.'}${esc(perTxt())}</h3>`;
+  if(!l.length)return`<section class="card">${head}<div class="empty">ไม่มีรายงานในช่วงนี้</div></section>`;
+  if(s)return`<section class="card">${head}${repRows(l)}<div class="total"><span>รวม ${l.length} นาย</span><span>${l.reduce((a,r)=>a+r.visits,0)} ครั้ง</span></div></section>`;
+  return`<section class="card">${head}${STATIONS.map(st=>{const q=l.filter(r=>r.station===st);return q.length?`<details class="rdet"><summary><b>${esc(st)}</b><span>${q.length} นาย · ${q.reduce((a,r)=>a+r.visits,0)} ครั้ง</span></summary>${repRows(q)}</details>`:''}).join('')}</section>`}
 const patsOf=s=>[...S.pats.values()].filter(p=>!s||p.last.station===s);
 
 /* ---------- ข้อความ ---------- */
@@ -329,26 +364,26 @@ function render(){
   ({home,station,patient})[v.n](v);mapButtons();photos();
 }
 function stationCard(){
-  const s=S.summary;if(!s)return'<div class="card"><div class="empty">กำลังโหลดยอดสรุป...</div></div>';
+  const s=perStats();if(!s)return'<div class="card"><div class="empty">กำลังโหลดยอดสรุป...</div></div>';
   const max=Math.max(1,...s.stations.map(x=>x.patients));
   return`<section class="card"><h3 class="h-navy">จำนวนผู้ป่วยของแต่ละ สภ.</h3>${s.stations.map(x=>`<button class="row strow" data-act="station" data-arg="${esc(x.station)}" title="${esc(x.station)}: ผู้ป่วย ${x.patients} ราย ตรวจเยี่ยม ${x.visits} ครั้ง"><b>${esc(x.station)}</b><span><span class="num">${x.patients}</span> ราย</span><span class="track"><i style="width:${x.patients/max*100}%"></i></span><small>ตรวจเยี่ยม ${x.visits} ครั้ง</small><small>${x.last?'ล่าสุด '+day(x.last):'ยังไม่มีรายงาน'}</small></button>`).join('')}<div class="total"><span>รวมทั้งจังหวัด</span><span>${s.patients} ราย / ${s.visits} ครั้ง</span></div></section>`;
 }
 const ptRow=(p,showSt)=>`<div class="pt"><button class="row" data-act="patient" data-arg="${esc(p.pid)}"><span class="dot ${p.shot?'':'g'}"></span><b>${esc(p.last.name)}</b>${p.last.age?` อายุ ${esc(p.last.age)} ปี`:''}<br><span class="mute">${showSt?esc(p.last.station)+' · ':''}${esc(p.last.symptom)||'ไม่ระบุอาการ'}<br>ตรวจล่าสุด ${dt(p.last.time)}${p.visits.length>1?` · ${p.visits.length} ครั้ง`:''}${p.ll?'':' · ไม่มีพิกัด'}</span></button>${btn('sm edit','edit','แก้ไข','edit',p.last.id)}</div>`;
 function home(){
-  const s=S.summary,n=x=>s?x:'–';
+  const s=perStats(),n=x=>s?x:'–',pm=S.per==='all'?'':'';
   $('#top').innerHTML=`<div class="bar"><h2>ภาพรวมทั้งจังหวัด</h2>${btn('add','add','บันทึกรายงาน','add')}${btn('print','print','พิมพ์รายงาน','print')}</div>
-  <div class="kpis"><div class="kpi k1"><b class="num">${n(s?.patients)}</b><span>ผู้ป่วยทั้งหมด (ราย)</span></div><div class="kpi k2"><b class="num">${n(s?.visits)}</b><span>ตรวจเยี่ยมสะสม (ครั้ง)</span></div><div class="kpi k3"><b class="num">${n(s?.month)}</b><span>ตรวจเยี่ยมเดือนนี้ (ครั้ง)</span></div><div class="kpi k4"><b class="num">${n(s?.stations.filter(x=>x.visits).length)}/11</b><span>สภ. ที่รายงานแล้ว</span></div></div>`;
+  ${perBar()}<div class="kpis"><div class="kpi k1"><b class="num">${n(s?.patients)}</b><span>${S.per==='all'?'ผู้ป่วยทั้งหมด (ราย)':'ผู้ป่วยที่ตรวจเยี่ยม (ราย)'}</span></div><div class="kpi k2"><b class="num">${n(s?.visits)}</b><span>${S.per==='all'?'ตรวจเยี่ยมสะสม (ครั้ง)':'ตรวจเยี่ยม (ครั้ง)'}</span></div><div class="kpi k3"><b class="num">${n(S.per==='all'?S.summary?.month:s?.visits)}</b><span>${S.per==='all'?'ตรวจเยี่ยมเดือนนี้ (ครั้ง)':'ครั้ง ในช่วงที่เลือก'}</span></div><div class="kpi k4"><b class="num">${n(s?.stations.filter(x=>x.visits).length)}/11</b><span>สภ. ที่รายงานแล้ว</span></div></div>`;
   $('#maptitle').textContent='แผนที่สถานการณ์';$('#side').innerHTML=stationCard();
-  const l=patsOf();
-  $('#below').innerHTML=S.loaded?`<section class="card"><h3 class="h-teal">รายงานล่าสุด</h3>${l.slice(0,10).map(p=>ptRow(p,1)).join('')||'<div class="empty">ยังไม่มีรายงาน กด "บันทึกรายงาน" เพื่อเริ่มรายแรก</div>'}</section>`:'';
+  const l=perPats();
+  $('#below').innerHTML=S.loaded?`<section class="card"><h3 class="h-teal">${S.per==='all'?'รายงานล่าสุด':'รายงานการตรวจเยี่ยม'+esc(perTxt())}</h3>${l.slice(0,S.per==='all'?10:100).map(p=>ptRow(p,1)).join('')||(S.per==='all'?'<div class="empty">ยังไม่มีรายงาน กด "บันทึกรายงาน" เพื่อเริ่มรายแรก</div>':'<div class="empty">ไม่มีการตรวจเยี่ยมในช่วงนี้</div>')}</section>`+repCard():'';
   drawPins(l);if(S.loaded)fit(l);
 }
 function station({s}){
-  const l=patsOf(s),x=S.summary.stations.find(q=>q.station===s);
-  $('#top').innerHTML=`<div class="bar">${btn('back','home','ย้อนกลับ','back')}<h2>${esc(s)}</h2>${btn('add','add','บันทึกรายงาน','add',s)}${btn('print','print','พิมพ์รายงาน','print')}</div>`;
+  const l=perPats(s),x=perStats().stations.find(q=>q.station===s);
+  $('#top').innerHTML=`<div class="bar">${btn('back','home','ย้อนกลับ','back')}<h2>${esc(s)}</h2>${btn('add','add','บันทึกรายงาน','add',s)}${btn('print','print','พิมพ์รายงาน','print')}</div>${perBar()}`;
   $('#maptitle').textContent='แผนที่บ้านผู้ป่วย '+s;
-  $('#side').innerHTML=`<section class="card"><h3 class="h-maroon">ผู้ป่วย ${l.length} ราย · ตรวจเยี่ยม ${x.visits} ครั้ง</h3>${l.map(p=>ptRow(p)).join('')||`<div class="empty">${esc(s)} ยังไม่มีรายงาน</div>`}</section>`;
-  $('#below').innerHTML='';drawPins(l);fit(l,s);
+  $('#side').innerHTML=`<section class="card"><h3 class="h-maroon">ผู้ป่วย ${l.length} ราย · ตรวจเยี่ยม ${x.visits} ครั้ง</h3>${l.map(p=>ptRow(p)).join('')||`<div class="empty">${esc(s)} ${S.per==='all'?'ยังไม่มีรายงาน':'ไม่มีการตรวจเยี่ยมในช่วงนี้'}</div>`}</section>`;
+  $('#below').innerHTML=repCard(s);drawPins(l);fit(l,s);
 }
 const geoTxt=v=>v.lat!=null&&v.lng!=null?`<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lng}">${v.lat.toFixed(6)}, ${v.lng.toFixed(6)} (นำทาง)</a>`:'-';
 function patient({pid}){
@@ -386,8 +421,8 @@ function renderForm(){
     <div class="w">สถานที่<br><span id="plc" style="font-weight:400"></span></div>
     <div class="w"><div id="fmap"></div><p class="mute" style="font-weight:400;margin:6px 0">ระบบปักหมุดตามพิกัด GPS ตอนถ่ายภาพ ลากหมุดหรือแตะแผนที่เพื่อปรับได้</p>${btn('sm add','locate','อ่านพิกัดปัจจุบัน','pin')}</div></div></fieldset>
   <p class="err" id="ferr" role="alert"></p>
-  <div class="bar">${btn('back','cancel','ย้อนกลับ','back')}<button class="btn add" style="flex:1;min-height:54px;font-size:18px">${F.edit?'บันทึกการแก้ไข':'บันทึกรายงาน'}</button></div></form>`;
-  $('#form').onsubmit=submit;$('#form').addEventListener('input',e=>e.target.classList.remove('bad'));$('#cam').onchange=$('#pick').onchange=addFiles;
+  ${F.edit?`<div class="bar" style="margin-bottom:8px"><button type="button" class="btn" id="delv" style="flex:1;min-height:46px;background:#b3261e;color:#fff">ลบรายงานการตรวจเยี่ยมครั้งนี้</button></div>`:''}<div class="bar">${btn('back','cancel','ย้อนกลับ','back')}<button class="btn add" style="flex:1;min-height:54px;font-size:18px">${F.edit?'บันทึกการแก้ไข':'บันทึกรายงาน'}</button></div></form>`;
+  if($('#delv'))$('#delv').onclick=delVisit;$('#form').onsubmit=submit;$('#form').addEventListener('input',e=>e.target.classList.remove('bad'));$('#cam').onchange=$('#pick').onchange=addFiles;
   $('#form').elements.name.oninput=$('#form').elements.station.onchange=dupCheck;
   clearInterval(clock);const tick=()=>{const e=$('#now');if(!e)return clearInterval(clock);e.textContent=F.edit?dt(F.time):dt(Date.now(),{second:'2-digit'})};tick();clock=setInterval(tick,1000);
   if(window.L){
@@ -536,6 +571,16 @@ async function submit(e){
   }catch(x){busy();if(F)previews();$('#ferr').textContent=(F&&F.saved?'ข้อมูลบันทึกแล้ว แต่ภาพยังส่งไม่ครบ กดบันทึกอีกครั้งเพื่อส่งต่อ: ':'ยังไม่ได้บันทึก: ')+x.message}
   finally{sending=false}
 }
+async function delVisit(){
+  if(sending||!F||!F.edit)return;const n=F.data.name||'';
+  if(!confirm('ยืนยันลบรายงานการตรวจเยี่ยมของ "'+n+'" ครั้งนี้?\nรวมถึงภาพถ่ายทั้งหมดของครั้งนี้ จะลบแล้วกู้คืนไม่ได้'))return;
+  sending=true;busy('กำลังลบข้อมูล...');
+  try{const r=await call('delete',{id:F.id});delete S.thumbs[F.id];const pid=F.pid;F=null;
+    const ok=await load();toast('ลบรายงานเรียบร้อยแล้ว');
+    if(ok&&S.rows.some(x=>x.pid===pid))go({n:'patient',pid});else go({n:'home'})
+  }catch(x){busy();$('#ferr').textContent='ลบไม่สำเร็จ: '+x.message}
+  finally{sending=false;busy()}
+}
 async function editVisit(id){
   const v=S.rows.find(r=>r.id===id);if(!v)return;let olds=[];
   if(v.photoCount){busy('กำลังโหลดภาพเดิม...');try{olds=await getThumbs(id)}catch(e){olds=v.photoKeys.map(k=>({k,src:''}))}busy()}
@@ -551,13 +596,15 @@ async function doPrint(title,body,land){
   $('#print').innerHTML=`<div class="ph1"><div><h2>${title}</h2><div>ตำรวจภูธรจังหวัดปราจีนบุรี · พิมพ์เมื่อ ${dt(Date.now())}</div></div></div>${body}`;
   await Promise.all($$('#print img').map(i=>i.decode().catch(()=>{})));window.print();
 }
+function repPrint(s){const l=repStats(s);if(!l.length)return'';
+  return`<h3>สถิติจำนวนครั้งของผู้รายงานแต่ละนาย</h3><table><thead><tr><th class="c">ที่</th>${s?'':'<th>หน่วย</th>'}<th>ผู้รายงาน</th><th class="c">ตรวจเยี่ยม (ครั้ง)</th><th class="c">ผู้ป่วย (ราย)</th><th>ล่าสุด</th></tr></thead><tbody>${l.map((r,i)=>`<tr><td class="c">${i+1}</td>${s?'':`<td>${esc(r.station)}</td>`}<td>${esc(r.name)}</td><td class="c">${r.visits}</td><td class="c">${r.patients}</td><td>${day(r.last)}</td></tr>`).join('')}<tr><th colspan="${s?2:3}">รวม</th><th class="c">${l.reduce((a,r)=>a+r.visits,0)}</th><th></th><th></th></tr></tbody></table>`}
 function printHome(){
-  const s=S.summary;if(!s)return;
-  doPrint('สรุปการติดตามเฝ้าระวังผู้ป่วยจิตเวช',`<table><thead><tr><th class="c">ลำดับ</th><th>หน่วย</th><th class="c">ผู้ป่วย (ราย)</th><th class="c">ตรวจเยี่ยม (ครั้ง)</th><th>ตรวจล่าสุด</th></tr></thead><tbody>${s.stations.map((x,i)=>`<tr><td class="c">${i+1}</td><td>${x.station}</td><td class="c">${x.patients}</td><td class="c">${x.visits}</td><td>${dt(x.last)}</td></tr>`).join('')}<tr><th colspan="2">รวม</th><th class="c">${s.patients}</th><th class="c">${s.visits}</th><th></th></tr></tbody></table>`);
+  const s=perStats();if(!s)return;
+  doPrint('สรุปการติดตามเฝ้าระวังผู้ป่วยจิตเวช'+perTxt(),`<table><thead><tr><th class="c">ลำดับ</th><th>หน่วย</th><th class="c">ผู้ป่วย (ราย)</th><th class="c">ตรวจเยี่ยม (ครั้ง)</th><th>ตรวจล่าสุด</th></tr></thead><tbody>${s.stations.map((x,i)=>`<tr><td class="c">${i+1}</td><td>${x.station}</td><td class="c">${x.patients}</td><td class="c">${x.visits}</td><td>${dt(x.last)}</td></tr>`).join('')}<tr><th colspan="2">รวม</th><th class="c">${s.patients}</th><th class="c">${s.visits}</th><th></th></tr></tbody></table>${repPrint()}`);
 }
 function printStation(s){
-  const l=patsOf(s);
-  doPrint('รายงานการติดตามเฝ้าระวังผู้ป่วยจิตเวช '+s,`<p>ผู้ป่วย ${l.length} ราย</p><table><thead><tr><th class="c">ที่</th><th>ชื่อ นามสกุล</th><th class="c">อายุ</th><th>ที่อยู่</th><th>อาการป่วย</th><th>เบอร์โทร</th><th>อาศัยอยู่กับ</th><th>ตรวจล่าสุด</th><th class="c">ครั้ง</th><th>ผู้ตรวจเยี่ยม</th><th>หมายเหตุ</th></tr></thead><tbody>${l.map((p,i)=>{const v=p.last;return`<tr><td class="c">${i+1}</td><td>${esc(v.name)}</td><td class="c">${esc(v.age)}</td><td>${esc(v.address)}</td><td>${esc(v.symptom)}</td><td class="nw">${esc(v.phone)}</td><td>${esc(v.relative)} ${esc(v.relPhone)}</td><td>${dt(v.time)}</td><td class="c">${p.visits.length}</td><td>${esc(v.visitor)} ${esc(v.visitorPhone)}</td><td>${esc(v.note)}</td></tr>`}).join('')}</tbody></table>`,1);
+  const l=perPats(s);
+  doPrint('รายงานการติดตามเฝ้าระวังผู้ป่วยจิตเวช '+s+perTxt(),`<p>ผู้ป่วย ${l.length} ราย</p><table><thead><tr><th class="c">ที่</th><th>ชื่อ นามสกุล</th><th class="c">อายุ</th><th>ที่อยู่</th><th>อาการป่วย</th><th>เบอร์โทร</th><th>อาศัยอยู่กับ</th><th>ตรวจล่าสุด</th><th class="c">ครั้ง</th><th>ผู้ตรวจเยี่ยม</th><th>หมายเหตุ</th></tr></thead><tbody>${l.map((p,i)=>{const v=p.last;return`<tr><td class="c">${i+1}</td><td>${esc(v.name)}</td><td class="c">${esc(v.age)}</td><td>${esc(v.address)}</td><td>${esc(v.symptom)}</td><td class="nw">${esc(v.phone)}</td><td>${esc(v.relative)} ${esc(v.relPhone)}</td><td>${dt(v.time)}</td><td class="c">${p.visits.length}</td><td>${esc(v.visitor)} ${esc(v.visitorPhone)}</td><td>${esc(v.note)}</td></tr>`}).join('')}</tbody></table>${repPrint(s)}`,1);
 }
 async function printPatient(pid){
   const p=S.pats.get(pid);if(!p)return;const v=p.last;busy('กำลังเตรียมรายงาน...');
@@ -569,6 +616,7 @@ async function printPatient(pid){
 /* ---------- ปุ่มทั้งหมด ---------- */
 const acts={
   home:()=>go({n:'home'}),
+  per:async k=>{if(k!=='all'&&!await need())return;S.per=k;render()},
   unlock:async()=>{if(await need())render()},
   station:async s=>{if(await need())go({n:'station',s})},
   patient:pid=>go({n:'patient',pid}),
