@@ -11,7 +11,7 @@
 <script>
 /* ใช้เมื่อฝากหน้านี้ไว้ที่ GitHub: วาง URL ของ Web app (ลงท้ายด้วย /exec) ระหว่างเครื่องหมาย ''
    ถ้าเปิดผ่านลิงก์ Apps Script โดยตรง ปล่อยว่างไว้ได้ */
-const API_URL = 'https://script.google.com/macros/s/AKfycbwM1VHJIUHFrQCFUh-wIGVn3TQTKokiwOQvsgvlmkiTnBABe-I4NKppXbzyztfIeBItyQ/exec';
+const API_URL = '';
 </script>
 <style>
 :root{color-scheme:light;--maroon:#7a1230;--gold:#d9b13b;--navy:#1f3a6e;--teal:#0f6e68;--purple:#623a96;--orange:#a84a08;--green:#14532d;--red:#e00000;
@@ -107,6 +107,13 @@ dialog{border:0;border-radius:14px;padding:22px;max-width:min(400px,92vw);width:
 dialog input{width:100%;min-height:52px;margin:8px 0;font-size:24px;text-align:center;letter-spacing:.3em;border:2px solid #98a1b3;border-radius:9px}
 .err{color:#b00000;font-weight:600;min-height:1.5em;margin:0 0 6px}
 #viewer{max-width:96vw;width:auto;padding:10px;background:#111}#viewer img{display:block;max-width:100%;max-height:80vh;margin:0 auto 10px}
+#vcap{color:#fff;margin:0 0 10px;white-space:pre-line}
+.ph figure{margin:0;min-width:0}.ph figure button{width:100%;display:block}.ph figcaption{font-size:13.5px;line-height:1.4;color:var(--mute);margin-top:4px;overflow-wrap:anywhere}
+#below .ph{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+#camui{position:fixed;inset:0;z-index:150;background:#000;color:#fff;display:flex;flex-direction:column}
+#camtop{display:flex;justify-content:space-between;gap:12px;padding:12px 16px}#camv{flex:1;min-height:0;width:100%;object-fit:contain}#camv.mir{transform:scaleX(-1)}
+#cambar{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;padding:14px 16px 22px}#cambar .btn:last-child{justify-self:end}#cambar .btn:first-child{justify-self:start}
+#shut{width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:#e00000;box-shadow:inset 0 0 0 4px #000;cursor:pointer}#shut:active{transform:scale(.92)}#shut:disabled{opacity:.4}
 #busy{position:fixed;inset:0;z-index:200;background:#101624b3;display:grid;place-content:center;justify-items:center;gap:14px;color:#fff;font-weight:700;font-size:19px;text-align:center;padding:20px}
 .spin{width:48px;height:48px;border:5px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:210;background:#1c2230;color:#fff;padding:12px 20px;border-radius:10px;font-weight:600;max-width:92vw;width:max-content}
@@ -125,7 +132,7 @@ footer{text-wrap:balance;background:#0b3d20;color:#a7f3a0;text-align:center;padd
  #print table{border-collapse:collapse;width:100%}#print th,#print td{border:.6pt solid #555;padding:3px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
  #print th{background:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact}#print .c{text-align:center;white-space:nowrap}
  #print .nw{white-space:nowrap}#print tr,#print .pimg img{break-inside:avoid}#print thead{display:table-header-group}#print h3{break-after:avoid}
- #print .pimg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}#print .pimg img{width:100%;height:150px;object-fit:contain;border:.6pt solid #999}
+ #print .pimg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}#print figure{margin:0;break-inside:avoid}#print figcaption{font-size:8.5pt;line-height:1.35}#print .pimg img{width:100%;height:150px;object-fit:contain;border:.6pt solid #999}
  #print .sig{margin-top:34px;text-align:right;break-inside:avoid}
 }
 </style>
@@ -157,7 +164,9 @@ footer{text-wrap:balance;background:#0b3d20;color:#a7f3a0;text-align:center;padd
   <p class="err" id="pwerr" role="alert"></p>
   <div class="bar" style="margin:0"><button type="button" class="btn back" id="pwx">ยกเลิก</button><button class="btn add" id="pwok" style="flex:1">เข้าใช้งาน</button></div>
 </form></dialog>
-<dialog id="viewer"><img alt="ภาพถ่ายการตรวจเยี่ยม"><button class="btn back" onclick="this.closest('dialog').close()">ย้อนกลับ</button></dialog>
+<div id="camui" hidden><div id="camtop"><span id="camgps" role="status"></span><b id="camn"></b></div><video id="camv" autoplay playsinline muted></video>
+<div id="cambar"><button type="button" class="btn back" data-act="camClose">เสร็จสิ้น</button><button type="button" id="shut" data-act="camShot" aria-label="ถ่ายภาพ"></button><button type="button" class="btn print" data-act="camFlip">สลับกล้อง</button></div></div>
+<dialog id="viewer"><img alt="ภาพถ่ายการตรวจเยี่ยม"><p id="vcap"></p><button class="btn back" onclick="this.closest('dialog').close()">ย้อนกลับ</button></dialog>
 <div id="busy" hidden><div class="spin"></div><div id="busyt"></div></div>
 <div id="toast" role="status" hidden></div>
 <div id="print"></div>
@@ -212,7 +221,7 @@ async function need(){if(S.token&&S.loaded)return true;if(!S.token&&!await login
 async function load(){
   busy('กำลังโหลดข้อมูล...');
   try{
-    const r=await call('list');S.summary=r.summary;S.rows=r.rows.sort((a,b)=>b.time-a.time);S.pos=r.positions;S.loaded=true;
+    const r=await call('list');S.summary=r.summary;S.rows=r.rows.sort((a,b)=>b.time-a.time);S.pos=r.positions;if(!r.photoMeta)setTimeout(()=>toast('code.gs ยังเป็นฉบับเก่า วันเวลาและพิกัดของแต่ละภาพจะไม่ถูกบันทึก ให้ Deploy เวอร์ชันใหม่',1),400);S.loaded=true;
     S.pats=new Map();
     for(const v of S.rows){const k=v.pid||v.id;if(!S.pats.has(k))S.pats.set(k,{pid:k,last:v,visits:[]});S.pats.get(k).visits.push(v)}
     for(const p of S.pats.values()){const g=p.visits.find(v=>v.lat!=null&&v.lng!=null);p.ll=g?[g.lat,g.lng]:null;p.shot=p.visits.some(v=>v.photoCount)}
@@ -289,13 +298,14 @@ function fullscreen(on){
 }
 
 /* ---------- ภาพ ---------- */
+const cap=p=>[p.at?'ถ่ายเมื่อ '+dt(p.at):'',p.lat!=null?`พิกัด ${p.lat}, ${p.lng}`:'',p.place||''].filter(Boolean);
 async function getThumbs(id){return S.thumbs[id]??=call('thumbs',{id}).then(r=>r.photos).catch(e=>{delete S.thumbs[id];throw e})}
 function photos(){
   $$('[data-ph]').forEach(async e=>{
     const id=e.dataset.ph,v=S.rows.find(r=>r.id===id),max=+e.dataset.max||99;delete e.dataset.ph;e.removeAttribute('data-ph');
     if(!v||!v.photoCount){e.className='mute';e.style.padding=e.closest('#pop')?'6px 0':'8px 16px';e.textContent='ยังไม่มีภาพถ่าย';return}
     e.innerHTML='<button type="button" aria-label="กำลังโหลดภาพ"></button>'.repeat(Math.min(max,v.photoCount));
-    try{const t=await getThumbs(id);e.innerHTML=t.slice(0,max).map((p,i)=>`<button type="button" data-act="photo" data-arg="${esc(id+'|'+p.k)}" aria-label="เปิดภาพที่ ${i+1}"><img src="${p.src}" alt="ภาพตรวจเยี่ยมที่ ${i+1}"></button>`).join('')}
+    try{const t=await getThumbs(id);const small=max<99;e.innerHTML=t.slice(0,max).map((p,i)=>`<figure><button type="button" data-act="photo" data-arg="${esc(id+'|'+p.k)}" aria-label="เปิดภาพที่ ${i+1}"><img src="${p.src}" alt="ภาพตรวจเยี่ยมที่ ${i+1}"></button>${small?'':`<figcaption>${cap(p).map(esc).join('<br>')||'ไม่มีข้อมูลวันเวลาและพิกัดของภาพ'}</figcaption>`}</figure>`).join('')}
     catch(x){e.textContent='โหลดภาพไม่สำเร็จ เปิดหน้านี้ใหม่อีกครั้ง'}
   });
 }
@@ -306,7 +316,7 @@ function go(v,push=true){
   if($('#mapcard').classList.contains('full'))fullscreen(false);
   render();window.scrollTo(0,0);
 }
-window.addEventListener('popstate',e=>{if(S.loaded||!e.state||e.state.n==='home'){if($('#mapcard').classList.contains('full'))fullscreen(false);S.view=e.state&&e.state.n!=='form'?e.state:{n:'home'};render()}});
+window.addEventListener('popstate',e=>{closeCam();if(S.loaded||!e.state||e.state.n==='home'){if($('#mapcard').classList.contains('full'))fullscreen(false);S.view=e.state&&e.state.n!=='form'?e.state:{n:'home'};render()}});
 function render(){
   const v=S.view,form=v.n==='form';
   $('#grid').hidden=$('#below').hidden=form;$('#formview').hidden=!form;
@@ -343,7 +353,7 @@ function station({s}){
 const geoTxt=v=>v.lat!=null&&v.lng!=null?`<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lng}">${v.lat.toFixed(6)}, ${v.lng.toFixed(6)} (นำทาง)</a>`:'-';
 function patient({pid}){
   const p=S.pats.get(pid);if(!p)return go({n:'home'},false);const v=p.last;
-  $('#top').innerHTML=`<div class="bar">${btn('back','station','ย้อนกลับ','back',v.station)}<h2>${esc(v.name)}</h2>${btn('add','again','ตรวจเยี่ยมครั้งใหม่','add',pid)}${btn('print','print','พิมพ์รายงาน','print')}${btn('edit','edit','แก้ไขข้อมูล','edit',v.id)}</div>`;
+  $('#top').innerHTML=`<div class="bar">${btn('back','station','ย้อนกลับ','back',v.station)}<h2>${esc(v.station)}</h2>${btn('add','again','ตรวจเยี่ยมครั้งใหม่','add',pid)}${btn('print','print','พิมพ์รายงาน','print')}${btn('edit','edit','แก้ไขข้อมูล','edit',v.id)}</div>`;
   $('#maptitle').textContent='บ้านผู้ป่วย';
   $('#side').innerHTML=`<section class="card"><h3 class="h-maroon">ข้อมูลผู้ป่วย</h3><dl><dt>ชื่อ นามสกุล</dt><dd>${esc(v.name)}</dd><dt>อายุ</dt><dd>${v.age?esc(v.age)+' ปี':'-'}</dd><dt>สภ.</dt><dd>${esc(v.station)}</dd><dt>ที่อยู่</dt><dd>${esc(v.address)||'-'}</dd><dt>อาการป่วย</dt><dd>${esc(v.symptom)||'-'}</dd><dt>เบอร์โทร</dt><dd>${tel(v.phone)}</dd><dt>อาศัยอยู่กับ</dt><dd>${esc(v.relative)||'-'}</dd><dt>เบอร์โทรผู้ดูแล</dt><dd>${tel(v.relPhone)}</dd></dl></section>`;
   $('#below').innerHTML=`<section class="card"><h3 class="h-orange">ประวัติการตรวจเยี่ยม ${p.visits.length} ครั้ง</h3>${p.visits.map((x,i)=>`<div class="visit"><div class="vh"><b>ครั้งที่ ${p.visits.length-i} · ${dt(x.time)}</b>${btn('sm edit','edit','แก้ไข','edit',x.id)}</div><dl><dt>ผู้ตรวจเยี่ยม</dt><dd>${esc(x.visitor)||'-'} ${x.visitorPhone?tel(x.visitorPhone):''}</dd><dt>หมายเหตุ</dt><dd>${esc(x.note)||'-'}</dd><dt>สถานที่</dt><dd>${esc(x.place)||'-'}</dd><dt>พิกัด</dt><dd>${geoTxt(x)}${x.geoSrc?`\nที่มา: ${esc(x.geoSrc)}`:''}</dd><dt>ผู้บันทึก</dt><dd>${esc(x.recorder)}${x.editor?`\nแก้ไขล่าสุดโดย ${esc(x.editor)} ${dt(x.editTime)}`:''}</dd></dl><div class="ph" data-ph="${esc(x.id)}"></div></div>`).join('')}</section>`;
@@ -367,7 +377,7 @@ function renderForm(){
   <fieldset><h3 class="h-purple">อาการป่วย</h3><div class="f"><label class="w">อาการป่วย ระบุ<textarea name="symptom" maxlength="1000">${esc(d.symptom)}</textarea></label></div></fieldset>
   <fieldset><h3 class="h-teal">ผู้ที่อาศัยอยู่ด้วย</h3><div class="f">${inp('relative','อาศัยอยู่กับ ระบุ','maxlength="200"')}${inp('relPhone','เบอร์โทร','inputmode="tel" maxlength="60"')}</div></fieldset>
   <fieldset><h3 class="h-orange">การตรวจเยี่ยม</h3><div class="f">
-    <div class="w">ภาพถ่ายการตรวจเยี่ยม <span class="mute" id="pcount"></span><div class="bar" style="margin:6px 0">${btn('edit','cam','ถ่ายภาพ','cam')}${btn('back','pick','เลือกจากคลังภาพ','img')}</div>
+    <div class="w">ภาพถ่ายการตรวจเยี่ยม <span class="mute" id="pcount"></span><div class="bar" style="margin:6px 0">${btn('edit','camBack','ถ่ายกล้องหลัง','cam')}${btn('print','camFront','ถ่ายกล้องหน้า','cam')}${btn('back','pick','เลือกจากคลังภาพ','img')}</div>
       <input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="pick" accept="image/*" multiple hidden><div class="pv" id="pv"></div><div class="hint" id="pgeo" style="margin-top:8px" hidden></div></div>
     ${inp('visitor','ผู้ตรวจเยี่ยม','maxlength="120"')}${inp('visitorPhone','เบอร์โทรผู้ตรวจเยี่ยม','inputmode="tel" maxlength="60"')}
     <label class="w">หมายเหตุ<textarea name="note" maxlength="2000">${esc(d.note)}</textarea></label></div></fieldset>
@@ -417,55 +427,95 @@ function previews(){
 const toBlob=(c,q)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
 function draw(img,max){const w=img.naturalWidth,h=img.naturalHeight,k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);return c}
 // อ่านพิกัด GPS ที่ฝังอยู่ในไฟล์ภาพ JPEG (EXIF) ต้องอ่านจากไฟล์ต้นฉบับก่อนย่อ
-async function exifGeo(file){
+async function exifInfo(file){
+  const out={geo:null,at:null};
   try{
-    const v=new DataView(await file.slice(0,262144).arrayBuffer());if(v.getUint16(0)!==0xFFD8)return null;
+    const v=new DataView(await file.slice(0,262144).arrayBuffer());if(v.getUint16(0)!==0xFFD8)return out;
     let o=2;
     while(o+4<v.byteLength){
       const mk=v.getUint16(o),len=v.getUint16(o+2);
       if(mk===0xFFE1&&v.getUint32(o+4)===0x45786966){
         const t=o+10,le=v.getUint16(t)===0x4949,u16=a=>v.getUint16(t+a,le),u32=a=>v.getUint32(t+a,le);
         const tags=a=>{const m={};for(let i=0,n=u16(a);i<n;i++)m[u16(a+2+i*12)]=a+2+i*12;return m};
-        const g0=tags(u32(4))[0x8825];if(!g0)return null;const g=tags(u32(g0+8));if(!g[1]||!g[2]||!g[3]||!g[4])return null;
+        const root=tags(u32(4)),x0=root[0x8769];
+        if(x0){const e=tags(u32(x0+8))[0x9003];if(e){let t0='';for(let i=0;i<19;i++)t0+=String.fromCharCode(v.getUint8(t+u32(e+8)+i));const m=t0.match(/^(\d{4}):(\d\d):(\d\d) (\d\d:\d\d:\d\d)$/);if(m)out.at=Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}+07:00`)||null}}
+        const g0=root[0x8825];if(!g0)return out;const g=tags(u32(g0+8));if(!g[1]||!g[2]||!g[3]||!g[4])return out;
         const deg=e=>{const a=u32(e+8);let x=0;for(let i=0;i<3;i++){const d=u32(a+i*8+4);if(d)x+=u32(a+i*8)/d/60**i}return x},ch=e=>String.fromCharCode(v.getUint8(t+e+8));
         const lat=deg(g[2])*(ch(g[1])==='S'?-1:1),lng=deg(g[4])*(ch(g[3])==='W'?-1:1);
-        return isFinite(lat)&&isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180&&(lat||lng)?{lat,lng,src:'พิกัดในไฟล์ภาพ'}:null;
+        if(isFinite(lat)&&isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180&&(lat||lng))out.geo={lat,lng,src:'พิกัดในไฟล์ภาพ'};return out;
       }
-      if((mk>>8)!==0xFF||mk===0xFFDA)return null;o+=2+len;
+      if((mk>>8)!==0xFF||mk===0xFFDA)return out;o+=2+len;
     }
   }catch(e){}
-  return null;
+  return out;
 }
 const devGeo=()=>new Promise(ok=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,src:`GPS ตอนถ่ายภาพ ±${Math.round(p.coords.accuracy)} ม.`}),()=>ok(null),{enableHighAccuracy:true,timeout:15000,maximumAge:5000}):ok(null));
+/* กล้องในหน้าเว็บ เลือกหน้า/หลังได้ อ่าน GPS ต่อเนื่องระหว่างเปิดกล้อง */
+const C={face:'',stream:null,watch:null,fix:null,jobs:[],native:false,seq:0};
+const roomLeft=()=>MAXP-F.olds.length-F.news.length-C.jobs.length;
+async function openCam(face){
+  if(roomLeft()<1)return toast(`ใส่ภาพได้ไม่เกิน ${MAXP} ภาพ`,1);
+  if(C.native||!navigator.mediaDevices?.getUserMedia){const i=$('#cam');i.setAttribute('capture',face);return i.click()}
+  $('#camui').hidden=false;document.body.classList.add('nofs');C.fix=null;C.jobs=[];camInfo('กำลังอ่านพิกัด GPS...');
+  if(navigator.geolocation)C.watch=navigator.geolocation.watchPosition(p=>{C.fix={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};camInfo(`GPS พร้อม ±${Math.round(p.coords.accuracy)} ม.`)},
+    ()=>{if(!C.fix)camInfo('อ่าน GPS ไม่ได้ เปิดตำแหน่งในมือถือและอนุญาตให้เว็บนี้')},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  await startCam(face);
+}
+const camInfo=t=>{if(t)$('#camgps').textContent=t;$('#camn').textContent=F?`${MAXP-roomLeft()}/${MAXP} ภาพ`:''};
+const stopStream=()=>{C.stream?.getTracks().forEach(t=>t.stop());C.stream=null};
+async function startCam(face){
+  const q=++C.seq,v=$('#camv');C.face=face;$('#shut').disabled=true;stopStream();
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:face},width:{ideal:2560},height:{ideal:1920}}});
+    if(q!==C.seq||$('#camui').hidden)return st.getTracks().forEach(t=>t.stop());
+    C.stream=st;v.srcObject=st;v.classList.toggle('mir',face==='user');await v.play().catch(()=>{});$('#shut').disabled=false;
+  }catch(e){if(q!==C.seq)return;C.native=true;await closeCam();toast('เปิดกล้องในหน้าเว็บไม่ได้ กดปุ่มถ่ายภาพอีกครั้งเพื่อใช้แอปกล้องของเครื่อง',1)}
+}
+async function shoot(){
+  const v=$('#camv');if(!C.stream||!v.videoWidth||roomLeft()<1)return;
+  const at=Date.now(),f=F,c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+  v.style.opacity=.2;setTimeout(()=>v.style.opacity='',120);
+  const fx=C.fix&&at-C.fix.t<15000?{lat:C.fix.lat,lng:C.fix.lng,src:`GPS ตอนถ่ายภาพ ±${Math.round(C.fix.acc)} ม.`}:null,wait=fx||devGeo();
+  const job=(async()=>{const p=await prep(await toBlob(c,.92));p.geo=await wait;p.at=at;p.live=true;return p})().catch(()=>null);
+  C.jobs.push(job);camInfo();
+  if(roomLeft()<1){toast(`ครบ ${MAXP} ภาพแล้ว`);closeCam()}
+}
+async function closeCam(){
+  if($('#camui').hidden)return;C.seq++;stopStream();$('#camv').srcObject=null;$('#camui').hidden=true;document.body.classList.remove('nofs');
+  if(C.watch!=null)navigator.geolocation.clearWatch(C.watch);C.watch=null;
+  const f=F,jobs=C.jobs;if(!jobs.length||!f){C.jobs=[];return}
+  busy('กำลังบันทึกพิกัดของภาพ...');const got=await Promise.all(jobs);C.jobs=[];f.news.push(...got.filter(Boolean));busy();
+  if(F===f&&$('#form')){previews();photoPin();if(got.includes(null))toast('มีภาพที่บันทึกไม่สำเร็จ กรุณาถ่ายใหม่',1)}
+}
 const PSRC=/ภาพ/,far=(a,b)=>Math.hypot((a.lat-b.lat)*111,(a.lng-b.lng)*108);
 // ปักหมุดตามพิกัดของภาพแรกที่มี GPS เว้นแต่ผู้ใช้ปักหมุดเองแล้ว หรือเป็นการแก้ไขรายงานที่มีพิกัดอยู่แล้ว
 function photoPin(force){
   const i=F.news.findIndex(p=>p.geo),g=i<0?null:F.news[i].geo,d=F.data,e=$('#pgeo');if(!e)return;
   const has=d.lat!=null&&d.lat!=='',same=g&&has&&far(d,g)<.005&&PSRC.test(d.geoSrc);
-  if(g&&!same&&(force||!has||(!F.edit&&d.geoSrc!=='ปักหมุดเอง')))setGeo(g.lat,g.lng,g.src);
+  if(g&&!same&&(force||!has||(d.geoSrc!=='ปักหมุดเอง'&&(!F.edit||(F.news[i].live&&!PSRC.test(d.geoSrc))))))setGeo(g.lat,g.lng,g.src);
   else if(!g&&!F.edit&&has&&PSRC.test(d.geoSrc)&&!F.news.length)locate();
   e.hidden=!F.news.length;e.style.borderColor=g?'':'#b00000';if(!F.news.length)return;
   const used=g&&PSRC.test(F.data.geoSrc)&&far(F.data,g)<.005,no=F.news.filter(p=>!p.geo).length,apart=g&&F.news.some(p=>p.geo&&far(p.geo,g)>.3),
     out=g&&!(g.lat>PROVINCE[0][0]-.15&&g.lat<PROVINCE[1][0]+.15&&g.lng>PROVINCE[0][1]-.15&&g.lng<PROVINCE[1][1]+.15);
-  e.innerHTML=!g?'<b>ภาพที่เลือกไม่มีพิกัด GPS</b> หมุดตอนนี้มาจากตำแหน่งเครื่องหรือที่ปักไว้เดิม ตรวจดูในแผนที่ด้านล่างว่าตรงกับบ้านผู้ป่วย ถ้าอยู่ที่บ้านผู้ป่วยให้ใช้ปุ่ม "ถ่ายภาพ" แทน'
+  e.innerHTML=!g?'<b>ภาพที่เลือกไม่มีพิกัด GPS</b> หมุดตอนนี้มาจากตำแหน่งเครื่องหรือที่ปักไว้เดิม ตรวจดูในแผนที่ด้านล่างว่าตรงกับบ้านผู้ป่วย ถ้าอยู่ที่บ้านผู้ป่วยให้ใช้ปุ่ม "ถ่ายกล้องหลัง" หรือ "ถ่ายกล้องหน้า" แทน'
     :(used?`<b>ปักหมุดสีแดงตามพิกัดของภาพแล้ว</b> (${esc(g.src)})`:`ภาพมีพิกัด GPS แต่ยังใช้หมุดเดิมอยู่<br>${btn('sm add','usePhoto','ปักหมุดตามพิกัดภาพ','pin')}`)
     +(out?'<br><b>พิกัดของภาพอยู่นอกพื้นที่จังหวัดปราจีนบุรี ตรวจสอบก่อนบันทึก</b>':'')+(apart?'<br>ภาพถ่ายจากหลายจุด ระบบใช้ภาพแรกที่มีพิกัด':'')+(no?`<br>มี ${no} ภาพที่ไม่มีพิกัด`:'');
 }
 async function prep(file){
-  const geo=await exifGeo(file);
+  const {geo,at}=await exifInfo(file);
   const u=URL.createObjectURL(file);
   try{
     const img=new Image();img.src=u;await img.decode();
     let blob=file,shrunk=false;
     if(file.size>MAXB||file.type!=='image/jpeg'){shrunk=file.size>MAXB;let m=2560,q=.88;do{blob=await toBlob(draw(img,m),q);m=Math.round(m*.8);q=Math.max(.6,q-.08)}while(blob.size>MAXB)}
-    return{key:uid(),geo,blob,shrunk,thumb:draw(img,800).toDataURL('image/jpeg',.75)};
+    return{key:uid(),geo,at,blob,shrunk,thumb:draw(img,800).toDataURL('image/jpeg',.75)};
   }finally{URL.revokeObjectURL(u)}
 }
 async function addFiles(e){
   const cam=e.target.id==='cam',files=[...e.target.files];e.target.value='';if(!files.length)return;const f=F,room=MAXP-F.olds.length-F.news.length;
   if(files.length>room)toast(`ใส่ภาพได้ไม่เกิน ${MAXP} ภาพ เพิ่มได้อีก ${room} ภาพ`,1);
-  busy(cam?'กำลังอ่านพิกัดและเตรียมภาพ...':'กำลังเตรียมภาพ...');const here=cam?devGeo():null;
-  for(const x of files.slice(0,room)){try{const p=await prep(x);if(cam&&!p.geo)p.geo=await here;f.news.push(p)}catch(err){toast('เปิดไฟล์ '+x.name+' ไม่ได้ ใช้ภาพ JPG หรือ PNG',1)}}
+  busy(cam?'กำลังอ่านพิกัดและเตรียมภาพ...':'กำลังเตรียมภาพ...');const here=cam?devGeo():null,now=Date.now();
+  for(const x of files.slice(0,room)){try{const p=await prep(x);if(cam){p.live=true;p.at=p.at||now;if(!p.geo)p.geo=await here}f.news.push(p)}catch(err){toast('เปิดไฟล์ '+x.name+' ไม่ได้ ใช้ภาพ JPG หรือ PNG',1)}}
   busy();if(F===f){previews();photoPin()}
 }
 const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
@@ -479,7 +529,7 @@ async function submit(e){
   try{
     const r=await call('save',{data:{...d,id:F.id,pid:F.pid,edit:F.edit,removePhotos:F.removed}});F.saved=true;
     const todo=F.news.filter(p=>!p.done);let i=0;
-    for(const p of todo){busy(`กำลังส่งภาพ ${++i} จาก ${todo.length}...`);await call('addPhoto',{id:F.id,key:p.key,full:await b64(p.blob),thumb:p.thumb.split(',')[1]});p.done=true}
+    for(const p of todo){busy(`กำลังส่งภาพ ${++i} จาก ${todo.length}...`);await call('addPhoto',{id:F.id,key:p.key,full:await b64(p.blob),thumb:p.thumb.split(',')[1],at:p.at,lat:p.geo?.lat,lng:p.geo?.lng,geoSrc:p.geo?.src});p.done=true}
     store.set('mh_st',d.station);store.set('mh_rec',d.recorder);if(d.visitor){store.set('mh_vis',d.visitor);store.set('mh_vtel',d.visitorPhone)}
     delete S.thumbs[F.id];F=null;
     if(await load())go({n:'patient',pid:r.pid});else go({n:'home'});
@@ -514,7 +564,7 @@ async function printPatient(pid){
   const p=S.pats.get(pid);if(!p)return;const v=p.last;busy('กำลังเตรียมรายงาน...');
   let pics=[];try{pics=await Promise.all(p.visits.map(x=>x.photoCount?getThumbs(x.id):[]))}catch(e){busy();return toast('โหลดภาพไม่สำเร็จ กดพิมพ์อีกครั้ง',1)}
   busy();const tr=(a,b)=>`<tr><th style="width:27%">${a}</th><td>${esc(b)||'-'}</td></tr>`;
-  await doPrint('รายงานการติดตามเฝ้าระวังผู้ป่วยจิตเวช',`<table>${tr('หน่วย',v.station)}${tr('ชื่อ นามสกุล',v.name)}${tr('อายุ',v.age&&v.age+' ปี')}${tr('ที่อยู่',v.address)}${tr('อาการป่วย',v.symptom)}${tr('เบอร์โทร',v.phone)}${tr('อาศัยอยู่กับ',[v.relative,v.relPhone].filter(Boolean).join(' โทร. '))}</table>${p.visits.map((x,i)=>`<h3>ตรวจเยี่ยมครั้งที่ ${p.visits.length-i} (${dt(x.time)})</h3><table>${tr('ผู้ตรวจเยี่ยม',[x.visitor,x.visitorPhone].filter(Boolean).join(' โทร. '))}${tr('หมายเหตุ',x.note)}${tr('สถานที่',x.place)}${tr('พิกัด',x.lat!=null?x.lat+', '+x.lng:'')}${tr('ผู้บันทึกข้อมูล',x.recorder)}</table><div class="pimg">${pics[i].filter(q=>q.src).map(q=>`<img src="${q.src}" alt="">`).join('')}</div>`).join('')}<div class="sig">ลงชื่อ ........................................ ผู้รายงาน<br>( ........................................ )</div>`);
+  await doPrint('รายงานการติดตามเฝ้าระวังผู้ป่วยจิตเวช',`<table>${tr('หน่วย',v.station)}${tr('ชื่อ นามสกุล',v.name)}${tr('อายุ',v.age&&v.age+' ปี')}${tr('ที่อยู่',v.address)}${tr('อาการป่วย',v.symptom)}${tr('เบอร์โทร',v.phone)}${tr('อาศัยอยู่กับ',[v.relative,v.relPhone].filter(Boolean).join(' โทร. '))}</table>${p.visits.map((x,i)=>`<h3>ตรวจเยี่ยมครั้งที่ ${p.visits.length-i} (${dt(x.time)})</h3><table>${tr('ผู้ตรวจเยี่ยม',[x.visitor,x.visitorPhone].filter(Boolean).join(' โทร. '))}${tr('หมายเหตุ',x.note)}${tr('สถานที่',x.place)}${tr('พิกัด',x.lat!=null?x.lat+', '+x.lng:'')}${tr('ผู้บันทึกข้อมูล',x.recorder)}</table><div class="pimg">${pics[i].filter(q=>q.src).map(q=>`<figure><img src="${q.src}" alt=""><figcaption>${cap(q).map(esc).join('<br>')}</figcaption></figure>`).join('')}</div>`).join('')}<div class="sig">ลงชื่อ ........................................ ผู้รายงาน<br>( ........................................ )</div>`);
 }
 
 /* ---------- ปุ่มทั้งหมด ---------- */
@@ -531,11 +581,11 @@ const acts={
   cancel:async()=>{const f=F&&F.from,s=F&&F.saved;F=null;clearInterval(clock);if(s)await load();go(f&&f.n!=='form'?f:{n:'home'})},
   print:()=>({home:printHome,station:()=>printStation(S.view.s),patient:()=>printPatient(S.view.pid)})[S.view.n](),
   printPat:printPatient,full:()=>fullscreen(true),unfull:()=>fullscreen(false),unsel:()=>S.view.n==='patient'?($('#pop').hidden=true):select(null),
-  cam:()=>$('#cam').click(),pick:()=>$('#pick').click(),locate,
+  camBack:()=>openCam('environment'),camFront:()=>openCam('user'),camFlip:()=>startCam(C.face==='user'?'environment':'user'),camShot:shoot,camClose:closeCam,pick:()=>$('#pick').click(),locate,
   rmNew:k=>{const p=F.news.find(x=>x.key===k);if(p&&p.done)F.removed.push(k);F.news=F.news.filter(x=>x.key!==k);previews();photoPin()},
   usePhoto:()=>photoPin(true),
   rmOld:k=>{F.removed.push(k);F.olds=F.olds.filter(x=>x.k!==k);previews()},
-  photo:async a=>{const[id,key]=a.split('|');busy('กำลังเปิดภาพ...');try{const r=await call('photo',{id,key});$('#viewer img').src=r.src;$('#viewer').showModal()}catch(e){toast(e.message,1)}busy()}
+  photo:async a=>{const[id,key]=a.split('|');busy('กำลังเปิดภาพ...');try{const r=await call('photo',{id,key});$('#viewer img').src=r.src;$('#vcap').textContent=cap((await getThumbs(id)).find(p=>p.k===key)||{}).join('\n');$('#viewer').showModal()}catch(e){toast(e.message,1)}busy()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)acts[b.dataset.act](b.dataset.arg)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#mapcard').classList.contains('full')&&!$('dialog[open]'))fullscreen(false)});
