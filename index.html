@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>ติดตามเฝ้าระวังผู้ป่วยจิตเวช ภ.จว.ปราจีนบุรี</title>
+<link href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* ใช้เมื่อฝากหน้านี้ไว้ที่ GitHub: วาง URL ของ Web app (ลงท้ายด้วย /exec) ระหว่างเครื่องหมาย ''
+   ถ้าเปิดผ่านลิงก์ Apps Script โดยตรง ปล่อยว่างไว้ได้ */
+const API_URL = '';
+</script>
+<style>
+:root{color-scheme:light;--maroon:#7a1230;--gold:#d9b13b;--navy:#1f3a6e;--teal:#0f6e68;--purple:#623a96;--orange:#a84a08;--green:#14532d;--red:#e00000;
+--ink:#1c2230;--mute:#5a6375;--line:#d9dde6;--bg:#eef1f6;--card:#fff;--r:12px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 Sarabun,Loma,Tahoma,sans-serif;display:flex;flex-direction:column;min-height:100vh}
+h1,h2,h3,.num{font-family:'Bai Jamjuree',Sarabun,Loma,Tahoma,sans-serif;font-weight:700;line-height:1.3;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px;width:100%}
+/* หัวเพจ */
+.brand{background:var(--maroon);color:#fff;border-bottom:4px solid var(--gold)}
+.brand .wrap{display:flex;align-items:center;gap:14px;padding-top:10px;padding-bottom:10px}
+.brand h1{font-size:clamp(19px,2.6vw,29px);text-wrap:balance}
+.brand p{margin:2px 0 0;color:#f6dfa0;font-weight:600}
+main.wrap{flex:1;padding-top:16px;padding-bottom:28px}
+/* ปุ่ม */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 16px;border-radius:9px;border:1px solid transparent;font-weight:700;cursor:pointer;color:#fff;background:var(--navy);white-space:nowrap;text-decoration:none}
+.btn:hover{filter:brightness(1.12)}.btn:focus-visible,a:focus-visible,.row:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #f0b400;outline-offset:2px}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.btn svg{width:19px;height:19px;flex:none}
+.back{background:#fff;color:var(--ink);border-color:#aab2c2}.print{background:var(--navy)}.edit{background:var(--orange)}.add{background:#17703a}.sm{min-height:40px;padding:5px 12px;font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.bar h2{font-size:clamp(20px,2.4vw,26px);flex:1 1 260px;color:var(--maroon)}
+/* ตัวเลขสรุป */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.kpi{color:#fff;border-radius:var(--r);padding:12px 16px}
+.kpi b{display:block;font-size:32px;line-height:1.15}.kpi span{font-weight:600}
+.k1{background:var(--maroon)}.k2{background:var(--navy)}.k3{background:var(--teal)}.k4{background:var(--purple)}
+/* การ์ด */
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.card>h3{padding:10px 16px;color:#fff;font-size:18px}
+.h-navy{background:var(--navy)}.h-maroon{background:var(--maroon)}.h-teal{background:var(--teal)}.h-purple{background:var(--purple)}.h-orange{background:var(--orange)}.h-green{background:var(--green)}
+#below{margin-top:14px;display:grid;gap:14px}
+.row{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:9px 16px;cursor:pointer}
+.row:hover{background:#f5f7fb}
+.strow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline}
+.strow>span:nth-child(2),.strow>:last-child{text-align:right}.strow b{font-size:16.5px}.strow .num{font-size:20px}.strow small,.mute{color:var(--mute);font-size:14.5px}
+.track{grid-column:1/-1;height:8px;background:#e8ebf2;border-radius:4px}.track i{display:block;height:8px;background:var(--navy);border-radius:4px}
+.total{display:flex;justify-content:space-between;padding:11px 16px;border-top:2px solid var(--maroon);font-weight:700;background:#fbf4f6}
+.pt{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding-right:12px}
+.pt .row{border:0;flex:1;min-width:0}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--red);margin-right:7px}.dot.g{background:#7b8494}
+.empty{padding:26px 18px;text-align:center;color:var(--mute)}
+/* แผนที่ */
+#mapcard{position:relative;display:flex;flex-direction:column}
+#mapbox{position:relative;isolation:isolate}
+#map{height:480px;background:#dfe6ea}
+#maphead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--green);color:#fff;padding:8px 10px 8px 16px}
+#maphead h3{flex:1 1 150px;font-size:18px}
+#mapcard.full{position:fixed;inset:0;z-index:50;border-radius:0;border:0}
+#mapcard.full #mapbox{flex:1;min-height:0}#mapcard.full #map{height:100%}
+body.nofs{overflow:hidden}
+.lockmsg{position:absolute;inset:0;z-index:900;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:20px;background:#f3f6f5}
+#pop{position:absolute;z-index:950;left:10px;right:10px;bottom:10px;max-width:470px;background:#fff;border:2px solid var(--red);border-radius:var(--r);padding:12px 14px;max-height:calc(100% - 20px);overflow:auto}
+#pop h3{font-size:19px;padding-right:44px}
+#pop .x{position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;background:none;font-size:26px;line-height:1;cursor:pointer}
+#pop .bar{margin:10px 0 0}
+.pin{filter:drop-shadow(0 2px 2px #0006)}
+.pin.on svg{animation:blink .8s ease-in-out infinite;transform-origin:50% 100%}
+.pin.on::after{content:'';position:absolute;left:50%;bottom:-9px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#e0000066;animation:ring 1.3s ease-out infinite;z-index:-1}
+@keyframes blink{50%{opacity:.15}}@keyframes ring{from{transform:scale(.4);opacity:1}to{transform:scale(3.4);opacity:0}}
+.leaflet-container{font:inherit}
+/* รายละเอียด */
+dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr)}
+dt,dd{margin:0;padding:7px 16px;border-top:1px solid var(--line)}dt{color:var(--mute);padding-right:0}dd{font-weight:600;overflow-wrap:anywhere;white-space:pre-line}
+#pop dl{margin-top:6px}#pop dt,#pop dd{padding:3px 0;border:0}#pop dt{padding-right:12px}
+a{color:#174ea6}
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;padding:12px 16px}
+#pop .ph{grid-template-columns:repeat(4,1fr);padding:8px 0 0}
+.ph button{border:0;padding:0;background:#e5e8ee;border-radius:8px;overflow:hidden;aspect-ratio:1;cursor:zoom-in}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.visit{border-top:6px solid var(--bg);padding:0 0 4px}.visit:first-of-type{border-top:0}
+.vh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px}.vh b{flex:1 1 200px}
+/* ฟอร์ม */
+#form{max-width:820px;margin:0 auto;display:grid;gap:14px}
+fieldset{border:1px solid var(--line);border-radius:var(--r);padding:0;margin:0;background:#fff;min-width:0;overflow:hidden}
+fieldset>h3{color:#fff;font-size:18px;padding:9px 16px}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;padding:14px 16px}
+.f label,.f .w{font-weight:600;min-width:0}.f .w{grid-column:1/-1}
+.f input:not([type=file]),.f select,.f textarea{display:block;width:100%;min-height:46px;margin-top:4px;padding:9px 12px;border:1px solid #98a1b3;border-radius:8px;background:#fff;font-weight:400;font-size:16px}
+.f textarea{min-height:84px;resize:vertical}.f .bad{border:2px solid var(--red)!important;background:#fff5f5}
+.req{color:#c00000}
+.hint{background:#fff6dc;border:1px solid #e3c25b;border-radius:8px;padding:10px 12px;font-weight:400}
+#fmap{height:260px;border-radius:8px;border:1px solid var(--line);isolation:isolate}
+.pv{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.pv div{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#e5e8ee}.pv img{width:100%;height:100%;object-fit:cover}
+.pv button{position:absolute;right:2px;top:2px;width:40px;height:40px;border-radius:50%;border:2px solid #fff;background:#b00000;color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.pv small{position:absolute;left:0;right:0;bottom:0;background:#000a;color:#fff;text-align:center}
+/* กล่องข้อความ */
+dialog{border:0;border-radius:14px;padding:22px;max-width:min(400px,92vw);width:100%}dialog::backdrop{background:#10162499}
+dialog input{width:100%;min-height:52px;margin:8px 0;font-size:24px;text-align:center;letter-spacing:.3em;border:2px solid #98a1b3;border-radius:9px}
+.err{color:#b00000;font-weight:600;min-height:1.5em;margin:0 0 6px}
+#viewer{max-width:96vw;width:auto;padding:10px;background:#111}#viewer img{display:block;max-width:100%;max-height:80vh;margin:0 auto 10px}
+#busy{position:fixed;inset:0;z-index:200;background:#101624b3;display:grid;place-content:center;justify-items:center;gap:14px;color:#fff;font-weight:700;font-size:19px;text-align:center;padding:20px}
+.spin{width:48px;height:48px;border:5px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:210;background:#1c2230;color:#fff;padding:12px 20px;border-radius:10px;font-weight:600;max-width:92vw;width:max-content}
+#toast.bad{background:#a00000}
+footer{text-wrap:balance;background:#0b3d20;color:#a7f3a0;text-align:center;padding:20px 16px;font:700 clamp(18px,2.4vw,24px)/1.4 'Bai Jamjuree',Sarabun,Loma,sans-serif}
+@media(min-width:861px){#grid.home{align-items:stretch}#grid.home #mapbox{flex:1;min-height:480px}#grid.home #map{position:absolute!important;inset:0;height:auto}}
+@media(max-width:860px){#mapcard:not(.full) #pop{position:static;max-width:none;max-height:none;margin:10px}#mapcard:not(.full) .lockmsg{bottom:auto;height:380px}#mapcard.full #pop{max-height:62%}.grid{grid-template-columns:minmax(0,1fr)}#map{height:380px}.kpis{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.wrap{padding:0 12px}.f{grid-template-columns:1fr}.kpi b{font-size:28px}.bar .btn{flex:1 1 auto}#maphead .btn{padding:5px 10px}#mapcard.full #mapbtns{width:100%;flex-wrap:nowrap}#mapcard.full #mapbtns svg{display:none}}
+@media(prefers-reduced-motion:reduce){.pin.on svg{animation-duration:1.6s}.pin.on::after{animation:none}}
+/* พิมพ์ */
+#print{display:none}
+@media print{
+ body{display:block;background:#fff;font-size:11pt;min-height:0}body>*:not(#print){display:none!important}#print{display:block}
+ #print .ph1{display:flex;gap:14px;align-items:center;border-bottom:2pt solid #7a1230;padding-bottom:8px;margin-bottom:10px}
+ #print h2{font-size:16pt}#print h3{font-size:13pt;margin:12px 0 4px}
+ #print table{border-collapse:collapse;width:100%}#print th,#print td{border:.6pt solid #555;padding:3px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+ #print th{background:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact}#print .c{text-align:center;white-space:nowrap}
+ #print .nw{white-space:nowrap}#print tr,#print .pimg img{break-inside:avoid}#print thead{display:table-header-group}#print h3{break-after:avoid}
+ #print .pimg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}#print .pimg img{width:100%;height:150px;object-fit:contain;border:.6pt solid #999}
+ #print .sig{margin-top:34px;text-align:right;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="wrap">
+    <div><h1>การติดตามเฝ้าระวังผู้ป่วยจิตเวช</h1><p>ตำรวจภูธรจังหวัดปราจีนบุรี</p></div>
+  </div></div>
+</header>
+
+<main class="wrap">
+  <div id="top"></div>
+  <div class="grid" id="grid">
+    <section class="card" id="mapcard">
+      <div id="maphead"><h3 id="maptitle">แผนที่สถานการณ์</h3><span id="mapbtns" class="bar" style="margin:0"></span></div>
+      <div id="mapbox"><div id="map"></div><div class="lockmsg" id="maplock"></div><div id="pop" hidden></div></div>
+    </section>
+    <div id="side"></div>
+  </div>
+  <div id="below"></div>
+  <div id="formview" hidden></div>
+</main>
+<footer>ตำรวจปราจีนบุรี ยินดีรับใช้ และดูแลประชาชน</footer>
+
+<dialog id="login"><form method="dialog" id="loginf">
+  <h3>ใส่รหัสผ่านเจ้าหน้าที่</h3><p class="mute" style="margin:4px 0">สำหรับดู บันทึก และแก้ไขข้อมูลผู้ป่วย</p>
+  <input id="pw" type="password" inputmode="numeric" autocomplete="off" aria-label="รหัสผ่าน">
+  <p class="err" id="pwerr" role="alert"></p>
+  <div class="bar" style="margin:0"><button type="button" class="btn back" id="pwx">ยกเลิก</button><button class="btn add" id="pwok" style="flex:1">เข้าใช้งาน</button></div>
+</form></dialog>
+<dialog id="viewer"><img alt="ภาพถ่ายการตรวจเยี่ยม"><button class="btn back" onclick="this.closest('dialog').close()">ย้อนกลับ</button></dialog>
+<div id="busy" hidden><div class="spin"></div><div id="busyt"></div></div>
+<div id="toast" role="status" hidden></div>
+<div id="print"></div>
+
+<script>
+'use strict';
+const STATIONS=['สภ.เมืองปราจีนบุรี','สภ.กบินทร์บุรี','สภ.ศรีมหาโพธิ','สภ.ประจันตคาม','สภ.ศรีมโหสถ','สภ.บ้านสร้าง','สภ.นาดี','สภ.ระเบาะไผ่','สภ.สระบัว','สภ.วังตะเคียน','สภ.วังขอนแดง'];
+const PROVINCE=[[13.72,101.12],[14.35,102.05]],MAXP=10,MAXB=3*1024*1024;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>crypto.randomUUID?crypto.randomUUID():'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,12);
+const dt=(t,o)=>t?new Date(t).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',...o})+' น.':'-';
+const day=t=>t?new Date(t).toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric'}):'-';
+const norm=s=>String(s).replace(/^(นาย|นางสาว|นาง|น\.ส\.|ด\.ช\.|ด\.ญ\.)/,'').replace(/[\s.]/g,'');
+const store={get(k){try{return localStorage.getItem(k)||''}catch(e){return''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const ic={back:'<path d="M15 5l-7 7 7 7"/>',print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>',edit:'<path d="M4 20l1-5L16 4l4 4L9 19z"/>',add:'<path d="M12 5v14M5 12h14"/>',full:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',lock:'<path d="M6 11h12v9H6zM9 11V7a3 3 0 016 0v4"/>',cam:'<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.2"/>',img:'<path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/>',pin:'<path d="M12 21s7-6.5 7-11a7 7 0 10-14 0c0 4.500 7 11 7 11z"/><circle cx="12" cy="10" r="2.300"/>'};
+const icon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic[n]}</svg>`;
+const btn=(cls,act,txt,ico,arg='')=>`<button type="button" class="btn ${cls}" data-act="${act}" data-arg="${esc(arg)}">${icon(ico)}${txt}</button>`;
+const tel=p=>p?`<a href="tel:${esc(p.replace(/[^\d+]/g,''))}">${esc(p)}</a>`:'-';
+
+const S={token:'',summary:null,rows:[],pats:new Map(),pos:{},view:{n:'home'},sel:null,thumbs:{}};
+try{S.token=sessionStorage.getItem('tk')||''}catch(e){}
+
+/* ---------- ติดต่อ Google Sheet ---------- */
+function raw(q){
+  if(window.google&&google.script&&google.script.run)return new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>no(new Error(e.message||'เชื่อมต่อไม่ได้'))).api(q));
+  if(!API_URL)return Promise.reject(new Error('ยังไม่ได้ใส่ URL ของ Web app ในไฟล์ index.html (บรรทัด API_URL)'));
+  return fetch(API_URL,{method:'POST',body:JSON.stringify(q)}).then(r=>r.json()).catch(()=>{throw new Error('เชื่อมต่อ Google Sheet ไม่ได้ ตรวจสัญญาณอินเทอร์เน็ตแล้วลองใหม่')});
+}
+async function call(action,q={}){
+  let r=await raw({...q,action,token:S.token});
+  if(r.auth){setToken('');if(!await login())throw new Error('ต้องใส่รหัสผ่านก่อน');r=await raw({...q,action,token:S.token})}
+  if(!r.ok)throw new Error(r.error||'เกิดข้อผิดพลาด');
+  return r;
+}
+function setToken(t){S.token=t;try{t?sessionStorage.setItem('tk',t):sessionStorage.removeItem('tk')}catch(e){}}
+function login(){
+  const d=$('#login');if(d.open)return Promise.resolve(false);
+  $('#pw').value='';$('#pwerr').textContent='';d.showModal();$('#pw').focus();
+  return new Promise(res=>{
+    let ok=false;
+    $('#pwx').onclick=()=>d.close();
+    d.onclose=()=>res(ok);
+    $('#loginf').onsubmit=async e=>{e.preventDefault();$('#pwok').disabled=true;$('#pwerr').textContent='กำลังตรวจสอบ...';
+      try{const r=await raw({action:'login',password:$('#pw').value.trim()});
+        if(r.ok){setToken(r.token);ok=true;d.close()}else{$('#pwerr').textContent=r.error;$('#pw').select()}
+      }catch(x){$('#pwerr').textContent=x.message}
+      $('#pwok').disabled=false};
+  });
+}
+async function need(){if(S.token&&S.loaded)return true;if(!S.token&&!await login())return false;return load()}
+async function load(){
+  busy('กำลังโหลดข้อมูล...');
+  try{
+    const r=await call('list');S.summary=r.summary;S.rows=r.rows.sort((a,b)=>b.time-a.time);S.pos=r.positions;S.loaded=true;
+    S.pats=new Map();
+    for(const v of S.rows){const k=v.pid||v.id;if(!S.pats.has(k))S.pats.set(k,{pid:k,last:v,visits:[]});S.pats.get(k).visits.push(v)}
+    for(const p of S.pats.values()){const g=p.visits.find(v=>v.lat!=null&&v.lng!=null);p.ll=g?[g.lat,g.lng]:null;p.shot=p.visits.some(v=>v.photoCount)}
+    return true;
+  }catch(e){toast(e.message,1);return false}finally{busy()}
+}
+const patsOf=s=>[...S.pats.values()].filter(p=>!s||p.last.station===s);
+
+/* ---------- ข้อความ ---------- */
+function busy(t){$('#busy').hidden=!t;$('#busyt').textContent=t||''}
+let tt;function toast(m,bad){const e=$('#toast');e.textContent=m;e.className=bad?'bad':'';e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,bad?7000:3500)}
+
+/* ---------- แผนที่ ---------- */
+let map,layer,pins={};
+function tiles(m){
+  const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}),
+    sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'© Esri'});
+  osm.addTo(m);L.control.layers({'แผนที่':osm,'ดาวเทียม':sat}).addTo(m);
+}
+const pinIcon=(red,on)=>L.divIcon({className:'pin'+(on?' on':''),iconSize:[34,44],iconAnchor:[17,43],html:`<svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 43S32 27 32 16A15 15 0 1 0 2 16c0 11 15 27 15 27z" fill="${red?'#e00000':'#7b8494'}" stroke="#fff" stroke-width="2"/><circle cx="17" cy="16" r="6" fill="#fff"/></svg>`});
+function initMap(){
+  if(map||!window.L)return;
+  map=L.map('map',{zoomControl:true}).fitBounds(PROVINCE);tiles(map);layer=L.layerGroup().addTo(map);
+  map.on('click',()=>{if(S.view.n!=='patient')select(null)});
+}
+function drawPins(list){
+  if(!map)return;layer.clearLayers();pins={};const used={};
+  for(const p of list){if(!p.ll)continue;
+    const k=p.ll.map(x=>x.toFixed(4)).join();const n=used[k]=(used[k]||0)+1;
+    // หมุดที่ซ้อนจุดเดียวกัน ขยับห่างกันเล็กน้อยให้กดได้ทุกหมุด
+    const a=n*2.4,d=n>1?.00012*Math.sqrt(n-1):0,ll=[p.ll[0]+d*Math.sin(a),p.ll[1]+d*Math.cos(a)];
+    pins[p.pid]=L.marker(ll,{icon:pinIcon(p.shot,p.pid===S.sel),title:p.last.name,alt:p.last.name}).addTo(layer).on('click',()=>select(p.pid));
+  }
+}
+function select(pid){
+  const old=S.sel;S.sel=pid;
+  for(const k of [old,pid]){const m=pins[k],p=S.pats.get(k);if(m)m.setIcon(pinIcon(p.shot,k===pid)).setZIndexOffset(k===pid?1000:0)}
+  mapButtons();pop();
+  focusPin();
+}
+// เลื่อนให้หมุดที่เปิดดูอยู่ในส่วนที่กล่องข้อมูลไม่บัง
+function focusPin(){
+  const m=pins[S.sel];if(!m||!map)return;const z=map.getSize(),e=$('#pop');let x=z.x/2,y=z.y/2;
+  if(!e.hidden&&getComputedStyle(e).position==='absolute'){const w=e.offsetLeft+e.offsetWidth;if(z.x-w>90)x=(z.x+w)/2;else y=Math.max(52,e.offsetTop/2+20)}
+  map.panBy(map.latLngToContainerPoint(m.getLatLng()).subtract([x,y]));
+}
+function fit(list,station){
+  if(!map)return;map.invalidateSize();
+  const pts=list.filter(p=>p.ll).map(p=>p.ll);
+  if(pts.length)map.fitBounds(pts,{maxZoom:17,padding:[50,50],animate:false});
+  else if(station&&S.pos[station])map.setView(S.pos[station],13,{animate:false});
+  else map.fitBounds(PROVINCE,{animate:false});
+}
+function pop(){
+  const p=S.pats.get(S.sel),e=$('#pop'),full=$('#mapcard').classList.contains('full');
+  if(!p||(S.view.n==='patient'&&!full)){e.hidden=true;e.innerHTML='';return}
+  const v=p.last;e.hidden=false;e.scrollTop=0;
+  e.innerHTML=`<button class="x" data-act="unsel" aria-label="ปิด">×</button><h3>${esc(v.name)}${v.age?` <span class="mute">อายุ ${esc(v.age)} ปี</span>`:''}</h3>
+  <dl><dt>สภ.</dt><dd>${esc(v.station)}</dd><dt>อาการป่วย</dt><dd>${esc(v.symptom)||'-'}</dd><dt>ที่อยู่</dt><dd>${esc(v.address)||'-'}</dd><dt>สถานที่ตามพิกัด</dt><dd>${esc((p.visits.find(x=>x.lat!=null)||v).place)||'-'}</dd><dt>เบอร์โทร</dt><dd>${tel(v.phone)}</dd><dt>อาศัยอยู่กับ</dt><dd>${esc(v.relative)||'-'} ${v.relPhone?tel(v.relPhone):''}</dd><dt>ตรวจล่าสุด</dt><dd>${dt(v.time)} (รวม ${p.visits.length} ครั้ง)</dd><dt>ผู้ตรวจเยี่ยม</dt><dd>${esc(v.visitor)||'-'}</dd></dl>
+  <div class="ph" data-ph="${esc((p.visits.find(x=>x.photoCount)||v).id)}" data-max="4"></div>
+  <div class="bar">${S.view.n==='patient'?'':btn('sm add','patient','ดูทั้งหมด','pin',p.pid)}${full?'':btn('sm print','printPat','พิมพ์รายงาน','print',p.pid)+btn('sm edit','edit','แก้ไขข้อมูล','edit',v.id)}</div>`;
+  photos();
+}
+function mapButtons(){
+  const full=$('#mapcard').classList.contains('full'),p=S.pats.get(S.sel);
+  if(!S.loaded){$('#mapbtns').innerHTML='';return}
+  $('#mapbtns').innerHTML=full
+    ?btn('sm back','unfull','ย้อนกลับ','back')+btn('sm print',p?'printPat':'print','พิมพ์รายงาน','print',p?p.pid:'')+btn('sm edit','editSel','แก้ไขข้อมูล','edit')
+    :btn('sm back','full','เต็มหน้าจอ','full');
+}
+function fullscreen(on){
+  $('#mapcard').classList.toggle('full',on);document.body.classList.toggle('nofs',on);mapButtons();pop();
+  if(map)setTimeout(()=>{map.invalidateSize();focusPin()},60);
+}
+
+/* ---------- ภาพ ---------- */
+async function getThumbs(id){return S.thumbs[id]??=call('thumbs',{id}).then(r=>r.photos).catch(e=>{delete S.thumbs[id];throw e})}
+function photos(){
+  $$('[data-ph]').forEach(async e=>{
+    const id=e.dataset.ph,v=S.rows.find(r=>r.id===id),max=+e.dataset.max||99;delete e.dataset.ph;e.removeAttribute('data-ph');
+    if(!v||!v.photoCount){e.className='mute';e.style.padding=e.closest('#pop')?'6px 0':'8px 16px';e.textContent='ยังไม่มีภาพถ่าย';return}
+    e.innerHTML='<button type="button" aria-label="กำลังโหลดภาพ"></button>'.repeat(Math.min(max,v.photoCount));
+    try{const t=await getThumbs(id);e.innerHTML=t.slice(0,max).map((p,i)=>`<button type="button" data-act="photo" data-arg="${esc(id+'|'+p.k)}" aria-label="เปิดภาพที่ ${i+1}"><img src="${p.src}" alt="ภาพตรวจเยี่ยมที่ ${i+1}"></button>`).join('')}
+    catch(x){e.textContent='โหลดภาพไม่สำเร็จ เปิดหน้านี้ใหม่อีกครั้ง'}
+  });
+}
+
+/* ---------- หน้าต่างๆ ---------- */
+function go(v,push=true){
+  S.view=v;if(push)try{history.pushState(v,'')}catch(e){}
+  if($('#mapcard').classList.contains('full'))fullscreen(false);
+  render();window.scrollTo(0,0);
+}
+window.addEventListener('popstate',e=>{if(S.loaded||!e.state||e.state.n==='home'){if($('#mapcard').classList.contains('full'))fullscreen(false);S.view=e.state&&e.state.n!=='form'?e.state:{n:'home'};render()}});
+function render(){
+  const v=S.view,form=v.n==='form';
+  $('#grid').hidden=$('#below').hidden=form;$('#formview').hidden=!form;
+  if(form)return renderForm(v);
+  $('#formview').innerHTML='';initMap();
+  const lk=$('#maplock');lk.hidden=!!S.loaded&&!!map;
+  lk.innerHTML=!window.L?'<b>โหลดแผนที่ไม่ได้ ตรวจสัญญาณอินเทอร์เน็ตแล้วเปิดหน้านี้ใหม่</b>':`<b>แผนที่และข้อมูลผู้ป่วยเปิดดูได้เฉพาะเจ้าหน้าที่</b>${btn('add','unlock','ใส่รหัสผ่านเพื่อเปิดดู','lock')}`;
+  $('#grid').classList.toggle('home',v.n==='home');
+  S.sel=v.n==='patient'?v.pid:null;$('#pop').hidden=true;$('#pop').innerHTML='';
+  ({home,station,patient})[v.n](v);mapButtons();photos();
+}
+function stationCard(){
+  const s=S.summary;if(!s)return'<div class="card"><div class="empty">กำลังโหลดยอดสรุป...</div></div>';
+  const max=Math.max(1,...s.stations.map(x=>x.patients));
+  return`<section class="card"><h3 class="h-navy">จำนวนผู้ป่วยของแต่ละ สภ.</h3>${s.stations.map(x=>`<button class="row strow" data-act="station" data-arg="${esc(x.station)}" title="${esc(x.station)}: ผู้ป่วย ${x.patients} ราย ตรวจเยี่ยม ${x.visits} ครั้ง"><b>${esc(x.station)}</b><span><span class="num">${x.patients}</span> ราย</span><span class="track"><i style="width:${x.patients/max*100}%"></i></span><small>ตรวจเยี่ยม ${x.visits} ครั้ง</small><small>${x.last?'ล่าสุด '+day(x.last):'ยังไม่มีรายงาน'}</small></button>`).join('')}<div class="total"><span>รวมทั้งจังหวัด</span><span>${s.patients} ราย / ${s.visits} ครั้ง</span></div></section>`;
+}
+const ptRow=(p,showSt)=>`<div class="pt"><button class="row" data-act="patient" data-arg="${esc(p.pid)}"><span class="dot ${p.shot?'':'g'}"></span><b>${esc(p.last.name)}</b>${p.last.age?` อายุ ${esc(p.last.age)} ปี`:''}<br><span class="mute">${showSt?esc(p.last.station)+' · ':''}${esc(p.last.symptom)||'ไม่ระบุอาการ'}<br>ตรวจล่าสุด ${dt(p.last.time)}${p.visits.length>1?` · ${p.visits.length} ครั้ง`:''}${p.ll?'':' · ไม่มีพิกัด'}</span></button>${btn('sm edit','edit','แก้ไข','edit',p.last.id)}</div>`;
+function home(){
+  const s=S.summary,n=x=>s?x:'–';
+  $('#top').innerHTML=`<div class="bar"><h2>ภาพรวมทั้งจังหวัด</h2>${btn('add','add','บันทึกรายงาน','add')}${btn('print','print','พิมพ์รายงาน','print')}</div>
+  <div class="kpis"><div class="kpi k1"><b class="num">${n(s?.patients)}</b><span>ผู้ป่วยทั้งหมด (ราย)</span></div><div class="kpi k2"><b class="num">${n(s?.visits)}</b><span>ตรวจเยี่ยมสะสม (ครั้ง)</span></div><div class="kpi k3"><b class="num">${n(s?.month)}</b><span>ตรวจเยี่ยมเดือนนี้ (ครั้ง)</span></div><div class="kpi k4"><b class="num">${n(s?.stations.filter(x=>x.visits).length)}/11</b><span>สภ. ที่รายงานแล้ว</span></div></div>`;
+  $('#maptitle').textContent='แผนที่สถานการณ์';$('#side').innerHTML=stationCard();
+  const l=patsOf();
+  $('#below').innerHTML=S.loaded?`<section class="card"><h3 class="h-teal">รายงานล่าสุด</h3>${l.slice(0,10).map(p=>ptRow(p,1)).join('')||'<div class="empty">ยังไม่มีรายงาน กด "บันทึกรายงาน" เพื่อเริ่มรายแรก</div>'}</section>`:'';
+  drawPins(l);if(S.loaded)fit(l);
+}
+function station({s}){
+  const l=patsOf(s),x=S.summary.stations.find(q=>q.station===s);
+  $('#top').innerHTML=`<div class="bar">${btn('back','home','ย้อนกลับ','back')}<h2>${esc(s)}</h2>${btn('add','add','บันทึกรายงาน','add',s)}${btn('print','print','พิมพ์รายงาน','print')}</div>`;
+  $('#maptitle').textContent='แผนที่บ้านผู้ป่วย '+s;
+  $('#side').innerHTML=`<section class="card"><h3 class="h-maroon">ผู้ป่วย ${l.length} ราย · ตรวจเยี่ยม ${x.visits} ครั้ง</h3>${l.map(p=>ptRow(p)).join('')||`<div class="empty">${esc(s)} ยังไม่มีรายงาน</div>`}</section>`;
+  $('#below').innerHTML='';drawPins(l);fit(l,s);
+}
+const geoTxt=v=>v.lat!=null&&v.lng!=null?`<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lng}">${v.lat.toFixed(6)}, ${v.lng.toFixed(6)} (นำทาง)</a>`:'-';
+function patient({pid}){
+  const p=S.pats.get(pid);if(!p)return go({n:'home'},false);const v=p.last;
+  $('#top').innerHTML=`<div class="bar">${btn('back','station','ย้อนกลับ','back',v.station)}<h2>${esc(v.name)}</h2>${btn('add','again','ตรวจเยี่ยมครั้งใหม่','add',pid)}${btn('print','print','พิมพ์รายงาน','print')}${btn('edit','edit','แก้ไขข้อมูล','edit',v.id)}</div>`;
+  $('#maptitle').textContent='บ้านผู้ป่วย';
+  $('#side').innerHTML=`<section class="card"><h3 class="h-maroon">ข้อมูลผู้ป่วย</h3><dl><dt>ชื่อ นามสกุล</dt><dd>${esc(v.name)}</dd><dt>อายุ</dt><dd>${v.age?esc(v.age)+' ปี':'-'}</dd><dt>สภ.</dt><dd>${esc(v.station)}</dd><dt>ที่อยู่</dt><dd>${esc(v.address)||'-'}</dd><dt>อาการป่วย</dt><dd>${esc(v.symptom)||'-'}</dd><dt>เบอร์โทร</dt><dd>${tel(v.phone)}</dd><dt>อาศัยอยู่กับ</dt><dd>${esc(v.relative)||'-'}</dd><dt>เบอร์โทรผู้ดูแล</dt><dd>${tel(v.relPhone)}</dd></dl></section>`;
+  $('#below').innerHTML=`<section class="card"><h3 class="h-orange">ประวัติการตรวจเยี่ยม ${p.visits.length} ครั้ง</h3>${p.visits.map((x,i)=>`<div class="visit"><div class="vh"><b>ครั้งที่ ${p.visits.length-i} · ${dt(x.time)}</b>${btn('sm edit','edit','แก้ไข','edit',x.id)}</div><dl><dt>ผู้ตรวจเยี่ยม</dt><dd>${esc(x.visitor)||'-'} ${x.visitorPhone?tel(x.visitorPhone):''}</dd><dt>หมายเหตุ</dt><dd>${esc(x.note)||'-'}</dd><dt>สถานที่</dt><dd>${esc(x.place)||'-'}</dd><dt>พิกัด</dt><dd>${geoTxt(x)}${x.geoSrc?`\nที่มา: ${esc(x.geoSrc)}`:''}</dd><dt>ผู้บันทึก</dt><dd>${esc(x.recorder)}${x.editor?`\nแก้ไขล่าสุดโดย ${esc(x.editor)} ${dt(x.editTime)}`:''}</dd></dl><div class="ph" data-ph="${esc(x.id)}"></div></div>`).join('')}</section>`;
+  drawPins(patsOf(v.station));
+  if(pins[pid]){pins[pid].setZIndexOffset(1000);fit([p])}else fit([],v.station);
+}
+
+/* ---------- ฟอร์ม ---------- */
+let F=null,fmap,fpin,clock;
+function openForm(o){F={id:uid(),pid:'',edit:false,data:{},news:[],olds:[],removed:[],from:S.view,saved:false,...o};go({n:'form'})}
+function renderForm(){
+  if(!F)return go({n:'home'},false);
+  const d=F.data,inp=(k,l,a='',w='')=>`<label class="${w}">${l}<input name="${k}" value="${esc(d[k])}" ${a}></label>`;
+  $('#top').innerHTML=`<div class="bar">${btn('back','cancel','ย้อนกลับ','back')}<h2>${F.edit?'แก้ไขข้อมูล':F.pid?'ตรวจเยี่ยมครั้งใหม่':'บันทึกรายงาน'}</h2></div>`;
+  $('#formview').innerHTML=`<form id="form" novalidate>
+  <fieldset><h3 class="h-navy">ข้อมูลผู้ป่วย</h3><div class="f">
+    <label class="w">สภ. ที่รายงาน <span class="req">*</span><select name="station"><option value="">เลือก สภ.</option>${STATIONS.map(s=>`<option ${s===d.station?'selected':''}>${s}</option>`).join('')}</select></label>
+    ${inp('name','ชื่อ นามสกุล <span class="req">*</span>','maxlength="120" autocomplete="off"')}${inp('age','อายุ (ปี)','inputmode="numeric" maxlength="3"')}
+    <div class="w hint" id="dup" hidden></div>
+    <label class="w">ที่อยู่<textarea name="address" maxlength="500">${esc(d.address)}</textarea></label>${inp('phone','เบอร์โทรผู้ป่วย','inputmode="tel" maxlength="60"','w')}</div></fieldset>
+  <fieldset><h3 class="h-purple">อาการป่วย</h3><div class="f"><label class="w">อาการป่วย ระบุ<textarea name="symptom" maxlength="1000">${esc(d.symptom)}</textarea></label></div></fieldset>
+  <fieldset><h3 class="h-teal">ผู้ที่อาศัยอยู่ด้วย</h3><div class="f">${inp('relative','อาศัยอยู่กับ ระบุ','maxlength="200"')}${inp('relPhone','เบอร์โทร','inputmode="tel" maxlength="60"')}</div></fieldset>
+  <fieldset><h3 class="h-orange">การตรวจเยี่ยม</h3><div class="f">
+    <div class="w">ภาพถ่ายการตรวจเยี่ยม <span class="mute" id="pcount"></span><div class="bar" style="margin:6px 0">${btn('edit','cam','ถ่ายภาพ','cam')}${btn('back','pick','เลือกจากคลังภาพ','img')}</div>
+      <input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="pick" accept="image/*" multiple hidden><div class="pv" id="pv"></div><div class="hint" id="pgeo" style="margin-top:8px" hidden></div></div>
+    ${inp('visitor','ผู้ตรวจเยี่ยม','maxlength="120"')}${inp('visitorPhone','เบอร์โทรผู้ตรวจเยี่ยม','inputmode="tel" maxlength="60"')}
+    <label class="w">หมายเหตุ<textarea name="note" maxlength="2000">${esc(d.note)}</textarea></label></div></fieldset>
+  <fieldset><h3 class="h-green">วันเวลา พิกัด และสถานที่ (อัตโนมัติ)</h3><div class="f">
+    <div>วันเวลา<br><span id="now" style="font-weight:400"></span></div><div>พิกัด<br><span id="geo" style="font-weight:400"></span></div>
+    <div class="w">สถานที่<br><span id="plc" style="font-weight:400"></span></div>
+    <div class="w"><div id="fmap"></div><p class="mute" style="font-weight:400;margin:6px 0">ระบบปักหมุดตามพิกัด GPS ตอนถ่ายภาพ ลากหมุดหรือแตะแผนที่เพื่อปรับได้</p>${btn('sm add','locate','อ่านพิกัดปัจจุบัน','pin')}</div></div></fieldset>
+  <fieldset><h3 class="h-maroon">ผู้บันทึกข้อมูล</h3><div class="f">${inp('recorder',(F.edit?'ชื่อผู้แก้ไขข้อมูล':'ชื่อผู้บันทึกข้อมูล')+' <span class="req">*</span>','maxlength="120"','w')}</div></fieldset>
+  <p class="err" id="ferr" role="alert"></p>
+  <div class="bar">${btn('back','cancel','ย้อนกลับ','back')}<button class="btn add" style="flex:1;min-height:54px;font-size:18px">${F.edit?'บันทึกการแก้ไข':'บันทึกรายงาน'}</button></div></form>`;
+  $('#form').onsubmit=submit;$('#form').addEventListener('input',e=>e.target.classList.remove('bad'));$('#cam').onchange=$('#pick').onchange=addFiles;
+  $('#form').elements.name.oninput=$('#form').elements.station.onchange=dupCheck;
+  clearInterval(clock);const tick=()=>{const e=$('#now');if(!e)return clearInterval(clock);e.textContent=F.edit?dt(F.time):dt(Date.now(),{second:'2-digit'})};tick();clock=setInterval(tick,1000);
+  if(window.L){
+    fmap=L.map('fmap').fitBounds(PROVINCE);tiles(fmap);fpin=null;fmap.on('click',e=>setGeo(e.latlng.lat,e.latlng.lng,'ปักหมุดเอง'));
+  }else fmap=null;
+  previews();showGeo();photoPin();if(!F.edit&&F.data.lat==null)locate();
+}
+function dupCheck(){
+  const f=$('#form').elements,box=$('#dup');if(F.edit||F.pid){box.hidden=true;return}
+  const n=norm(f.name.value),p=n.length>3&&patsOf(f.station.value).find(x=>norm(x.last.name)===n);
+  box.hidden=!p;if(p)box.innerHTML=`มีชื่อ <b>${esc(p.last.name)}</b> (${esc(p.last.station)}) อยู่แล้ว ถ้าเป็นคนเดียวกันให้กดปุ่มนี้ ยอดผู้ป่วยจะไม่นับซ้ำ<br>${btn('sm edit','same','เป็นคนเดียวกัน','add',p.pid)}`;
+}
+function readForm(){const f=$('#form').elements;for(const k of['station','name','age','address','phone','symptom','relative','relPhone','visitor','visitorPhone','note','recorder'])F.data[k]=f[k].value.trim()}
+let gseq=0;
+function locate(){
+  if(!navigator.geolocation){F.gmsg='อุปกรณ์นี้อ่านพิกัดไม่ได้ แตะแผนที่เพื่อปักหมุดเอง';return showGeo()}
+  F.gmsg='กำลังอ่านพิกัด...';showGeo();const f=F,q=++gseq;
+  navigator.geolocation.getCurrentPosition(p=>{if(F===f&&q===gseq&&$('#form'))setGeo(p.coords.latitude,p.coords.longitude,`GPS ±${Math.round(p.coords.accuracy)} ม.`)},
+    ()=>{if(F===f&&q===gseq&&$('#form')){F.gmsg='อ่านพิกัดไม่ได้ เปิด GPS และอนุญาตตำแหน่ง หรือแตะแผนที่เพื่อปักหมุดเอง';showGeo()}},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+}
+async function setGeo(lat,lng,src){
+  const f=F,q=++gseq;F.gmsg='';Object.assign(F.data,{lat:+lat.toFixed(6),lng:+lng.toFixed(6),geoSrc:src,place:''});F.pl='กำลังหาชื่อสถานที่...';showGeo();if(!PSRC.test(src))photoPin();
+  let pl='';try{pl=(await call('place',{lat,lng})).place}catch(e){}
+  if(F===f&&q===gseq){F.data.place=pl;F.pl='';showGeo()}
+}
+function showGeo(){
+  if(!$('#geo'))return;const d=F.data,has=d.lat!=null&&d.lat!=='';
+  $('#geo').textContent=F.gmsg||(has?`${d.lat}, ${d.lng}${d.geoSrc?' ('+d.geoSrc+')':''}`:'ยังไม่มีพิกัด');$('#plc').textContent=F.pl||d.place||'-';
+  if(has&&fmap){const ll=[d.lat,d.lng];if(!fpin){fpin=L.marker(ll,{icon:pinIcon(true),draggable:true}).addTo(fmap).on('dragend',()=>{const p=fpin.getLatLng();setGeo(p.lat,p.lng,'ปักหมุดเอง')});fmap.setView(ll,17)}else{fpin.setLatLng(ll);if(!fmap.getBounds().contains(ll))fmap.setView(ll,17)}}
+}
+const mb=b=>b<1e5?Math.ceil(b/1024)+' KB':(b/1048576).toFixed(1)+' MB';
+function previews(){
+  const n=F.olds.length+F.news.length;$('#pcount').textContent=`${n}/${MAXP} ภาพ ภาพที่เกิน 3 MB ระบบย่อให้เอง`;
+  $('#pv').innerHTML=F.olds.map(p=>`<div>${p.src?`<img src="${p.src}" alt="ภาพเดิม">`:''}<button type="button" data-act="rmOld" data-arg="${esc(p.k)}" aria-label="ลบภาพ">×</button></div>`).join('')+F.news.map(p=>`<div><img src="${p.thumb}" alt="ภาพใหม่"><button type="button" data-act="rmNew" data-arg="${p.key}" aria-label="ลบภาพ">×</button><small>${p.done?'ส่งแล้ว':(p.shrunk?'ย่อเหลือ ':'')+mb(p.blob.size)}</small></div>`).join('');
+}
+const toBlob=(c,q)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
+function draw(img,max){const w=img.naturalWidth,h=img.naturalHeight,k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);return c}
+// อ่านพิกัด GPS ที่ฝังอยู่ในไฟล์ภาพ JPEG (EXIF) ต้องอ่านจากไฟล์ต้นฉบับก่อนย่อ
+async function exifGeo(file){
+  try{
+    const v=new DataView(await file.slice(0,262144).arrayBuffer());if(v.getUint16(0)!==0xFFD8)return null;
+    let o=2;
+    while(o+4<v.byteLength){
+      const mk=v.getUint16(o),len=v.getUint16(o+2);
+      if(mk===0xFFE1&&v.getUint32(o+4)===0x45786966){
+        const t=o+10,le=v.getUint16(t)===0x4949,u16=a=>v.getUint16(t+a,le),u32=a=>v.getUint32(t+a,le);
+        const tags=a=>{const m={};for(let i=0,n=u16(a);i<n;i++)m[u16(a+2+i*12)]=a+2+i*12;return m};
+        const g0=tags(u32(4))[0x8825];if(!g0)return null;const g=tags(u32(g0+8));if(!g[1]||!g[2]||!g[3]||!g[4])return null;
+        const deg=e=>{const a=u32(e+8);let x=0;for(let i=0;i<3;i++){const d=u32(a+i*8+4);if(d)x+=u32(a+i*8)/d/60**i}return x},ch=e=>String.fromCharCode(v.getUint8(t+e+8));
+        const lat=deg(g[2])*(ch(g[1])==='S'?-1:1),lng=deg(g[4])*(ch(g[3])==='W'?-1:1);
+        return isFinite(lat)&&isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180&&(lat||lng)?{lat,lng,src:'พิกัดในไฟล์ภาพ'}:null;
+      }
+      if((mk>>8)!==0xFF||mk===0xFFDA)return null;o+=2+len;
+    }
+  }catch(e){}
+  return null;
+}
+const devGeo=()=>new Promise(ok=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,src:`GPS ตอนถ่ายภาพ ±${Math.round(p.coords.accuracy)} ม.`}),()=>ok(null),{enableHighAccuracy:true,timeout:15000,maximumAge:5000}):ok(null));
+const PSRC=/ภาพ/,far=(a,b)=>Math.hypot((a.lat-b.lat)*111,(a.lng-b.lng)*108);
+// ปักหมุดตามพิกัดของภาพแรกที่มี GPS เว้นแต่ผู้ใช้ปักหมุดเองแล้ว หรือเป็นการแก้ไขรายงานที่มีพิกัดอยู่แล้ว
+function photoPin(force){
+  const i=F.news.findIndex(p=>p.geo),g=i<0?null:F.news[i].geo,d=F.data,e=$('#pgeo');if(!e)return;
+  const has=d.lat!=null&&d.lat!=='',same=g&&has&&far(d,g)<.005&&PSRC.test(d.geoSrc);
+  if(g&&!same&&(force||!has||(!F.edit&&d.geoSrc!=='ปักหมุดเอง')))setGeo(g.lat,g.lng,g.src);
+  else if(!g&&!F.edit&&has&&PSRC.test(d.geoSrc)&&!F.news.length)locate();
+  e.hidden=!F.news.length;e.style.borderColor=g?'':'#b00000';if(!F.news.length)return;
+  const used=g&&PSRC.test(F.data.geoSrc)&&far(F.data,g)<.005,no=F.news.filter(p=>!p.geo).length,apart=g&&F.news.some(p=>p.geo&&far(p.geo,g)>.3),
+    out=g&&!(g.lat>PROVINCE[0][0]-.15&&g.lat<PROVINCE[1][0]+.15&&g.lng>PROVINCE[0][1]-.15&&g.lng<PROVINCE[1][1]+.15);
+  e.innerHTML=!g?'<b>ภาพที่เลือกไม่มีพิกัด GPS</b> หมุดตอนนี้มาจากตำแหน่งเครื่องหรือที่ปักไว้เดิม ตรวจดูในแผนที่ด้านล่างว่าตรงกับบ้านผู้ป่วย ถ้าอยู่ที่บ้านผู้ป่วยให้ใช้ปุ่ม "ถ่ายภาพ" แทน'
+    :(used?`<b>ปักหมุดสีแดงตามพิกัดของภาพแล้ว</b> (${esc(g.src)})`:`ภาพมีพิกัด GPS แต่ยังใช้หมุดเดิมอยู่<br>${btn('sm add','usePhoto','ปักหมุดตามพิกัดภาพ','pin')}`)
+    +(out?'<br><b>พิกัดของภาพอยู่นอกพื้นที่จังหวัดปราจีนบุรี ตรวจสอบก่อนบันทึก</b>':'')+(apart?'<br>ภาพถ่ายจากหลายจุด ระบบใช้ภาพแรกที่มีพิกัด':'')+(no?`<br>มี ${no} ภาพที่ไม่มีพิกัด`:'');
+}
+async function prep(file){
+  const geo=await exifGeo(file);
+  const u=URL.createObjectURL(file);
+  try{
+    const img=new Image();img.src=u;await img.decode();
+    let blob=file,shrunk=false;
+    if(file.size>MAXB||file.type!=='image/jpeg'){shrunk=file.size>MAXB;let m=2560,q=.88;do{blob=await toBlob(draw(img,m),q);m=Math.round(m*.8);q=Math.max(.6,q-.08)}while(blob.size>MAXB)}
+    return{key:uid(),geo,blob,shrunk,thumb:draw(img,800).toDataURL('image/jpeg',.75)};
+  }finally{URL.revokeObjectURL(u)}
+}
+async function addFiles(e){
+  const cam=e.target.id==='cam',files=[...e.target.files];e.target.value='';if(!files.length)return;const f=F,room=MAXP-F.olds.length-F.news.length;
+  if(files.length>room)toast(`ใส่ภาพได้ไม่เกิน ${MAXP} ภาพ เพิ่มได้อีก ${room} ภาพ`,1);
+  busy(cam?'กำลังอ่านพิกัดและเตรียมภาพ...':'กำลังเตรียมภาพ...');const here=cam?devGeo():null;
+  for(const x of files.slice(0,room)){try{const p=await prep(x);if(cam&&!p.geo)p.geo=await here;f.news.push(p)}catch(err){toast('เปิดไฟล์ '+x.name+' ไม่ได้ ใช้ภาพ JPG หรือ PNG',1)}}
+  busy();if(F===f){previews();photoPin()}
+}
+const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
+let sending=false;
+async function submit(e){
+  e.preventDefault();if(sending)return;readForm();const d=F.data,f=$('#form').elements;$$('#form .bad').forEach(x=>x.classList.remove('bad'));
+  const bad=[['station','เลือก สภ.'],['name','ใส่ชื่อ นามสกุล ผู้ป่วย'],['recorder',F.edit?'ใส่ชื่อผู้แก้ไขข้อมูล':'ใส่ชื่อผู้บันทึกข้อมูล']].filter(x=>!d[x[0]]);
+  if(d.age&&!(/^\d+$/.test(d.age)&&+d.age<=120))bad.push(['age','แก้อายุให้เป็นตัวเลข 0-120']);
+  if(bad.length){bad.forEach(x=>f[x[0]].classList.add('bad'));$('#ferr').textContent='กรุณา'+bad.map(x=>x[1]).join(' และ');f[bad[0][0]].focus();return}
+  $('#ferr').textContent='';sending=true;busy('กำลังบันทึกข้อมูล กรุณารอสักครู่...');
+  try{
+    const r=await call('save',{data:{...d,id:F.id,pid:F.pid,edit:F.edit,removePhotos:F.removed}});F.saved=true;
+    const todo=F.news.filter(p=>!p.done);let i=0;
+    for(const p of todo){busy(`กำลังส่งภาพ ${++i} จาก ${todo.length}...`);await call('addPhoto',{id:F.id,key:p.key,full:await b64(p.blob),thumb:p.thumb.split(',')[1]});p.done=true}
+    store.set('mh_st',d.station);store.set('mh_rec',d.recorder);if(d.visitor){store.set('mh_vis',d.visitor);store.set('mh_vtel',d.visitorPhone)}
+    delete S.thumbs[F.id];F=null;
+    if(await load())go({n:'patient',pid:r.pid});else go({n:'home'});
+    toast('บันทึกเรียบร้อยแล้ว');
+  }catch(x){busy();if(F)previews();$('#ferr').textContent=(F&&F.saved?'ข้อมูลบันทึกแล้ว แต่ภาพยังส่งไม่ครบ กดบันทึกอีกครั้งเพื่อส่งต่อ: ':'ยังไม่ได้บันทึก: ')+x.message}
+  finally{sending=false}
+}
+async function editVisit(id){
+  const v=S.rows.find(r=>r.id===id);if(!v)return;let olds=[];
+  if(v.photoCount){busy('กำลังโหลดภาพเดิม...');try{olds=await getThumbs(id)}catch(e){olds=v.photoKeys.map(k=>({k,src:''}))}busy()}
+  const data={...v};data.recorder=store.get('mh_rec');openForm({id,pid:v.pid,edit:true,time:v.time,data,olds:[...olds]});
+}
+const defaults=s=>({station:s||store.get('mh_st'),recorder:store.get('mh_rec'),visitor:store.get('mh_vis'),visitorPhone:store.get('mh_vtel')});
+const person=p=>{const v=p.last;return{station:v.station,name:v.name,age:v.age,address:v.address,phone:v.phone,symptom:v.symptom,relative:v.relative,relPhone:v.relPhone}};
+
+/* ---------- พิมพ์ ---------- */
+async function doPrint(title,body,land){
+  let st=$('#pg');if(!st){st=document.createElement('style');st.id='pg';document.head.append(st)}
+  st.textContent=`@page{size:A4 ${land?'landscape':'portrait'};margin:12mm}`;
+  $('#print').innerHTML=`<div class="ph1"><div><h2>${title}</h2><div>ตำรวจภูธรจังหวัดปราจีนบุรี · พิมพ์เมื่อ ${dt(Date.now())}</div></div></div>${body}`;
+  await Promise.all($$('#print img').map(i=>i.decode().catch(()=>{})));window.print();
+}
+function printHome(){
+  const s=S.summary;if(!s)return;
+  doPrint('สรุปการติดตามเฝ้าระวังผู้ป่วยจิตเวช',`<table><thead><tr><th class="c">ลำดับ</th><th>หน่วย</th><th class="c">ผู้ป่วย (ราย)</th><th class="c">ตรวจเยี่ยม (ครั้ง)</th><th>ตรวจล่าสุด</th></tr></thead><tbody>${s.stations.map((x,i)=>`<tr><td class="c">${i+1}</td><td>${x.station}</td><td class="c">${x.patients}</td><td class="c">${x.visits}</td><td>${dt(x.last)}</td></tr>`).join('')}<tr><th colspan="2">รวม</th><th class="c">${s.patients}</th><th class="c">${s.visits}</th><th></th></tr></tbody></table>`);
+}
+function printStation(s){
+  const l=patsOf(s);
+  doPrint('รายงานการติดตามเฝ้าระวังผู้ป่วยจิตเวช '+s,`<p>ผู้ป่วย ${l.length} ราย</p><table><thead><tr><th class="c">ที่</th><th>ชื่อ นามสกุล</th><th class="c">อายุ</th><th>ที่อยู่</th><th>อาการป่วย</th><th>เบอร์โทร</th><th>อาศัยอยู่กับ</th><th>ตรวจล่าสุด</th><th class="c">ครั้ง</th><th>ผู้ตรวจเยี่ยม</th><th>หมายเหตุ</th></tr></thead><tbody>${l.map((p,i)=>{const v=p.last;return`<tr><td class="c">${i+1}</td><td>${esc(v.name)}</td><td class="c">${esc(v.age)}</td><td>${esc(v.address)}</td><td>${esc(v.symptom)}</td><td class="nw">${esc(v.phone)}</td><td>${esc(v.relative)} ${esc(v.relPhone)}</td><td>${dt(v.time)}</td><td class="c">${p.visits.length}</td><td>${esc(v.visitor)} ${esc(v.visitorPhone)}</td><td>${esc(v.note)}</td></tr>`}).join('')}</tbody></table>`,1);
+}
+async function printPatient(pid){
+  const p=S.pats.get(pid);if(!p)return;const v=p.last;busy('กำลังเตรียมรายงาน...');
+  let pics=[];try{pics=await Promise.all(p.visits.map(x=>x.photoCount?getThumbs(x.id):[]))}catch(e){busy();return toast('โหลดภาพไม่สำเร็จ กดพิมพ์อีกครั้ง',1)}
+  busy();const tr=(a,b)=>`<tr><th style="width:27%">${a}</th><td>${esc(b)||'-'}</td></tr>`;
+  await doPrint('รายงานการติดตามเฝ้าระวังผู้ป่วยจิตเวช',`<table>${tr('หน่วย',v.station)}${tr('ชื่อ นามสกุล',v.name)}${tr('อายุ',v.age&&v.age+' ปี')}${tr('ที่อยู่',v.address)}${tr('อาการป่วย',v.symptom)}${tr('เบอร์โทร',v.phone)}${tr('อาศัยอยู่กับ',[v.relative,v.relPhone].filter(Boolean).join(' โทร. '))}</table>${p.visits.map((x,i)=>`<h3>ตรวจเยี่ยมครั้งที่ ${p.visits.length-i} (${dt(x.time)})</h3><table>${tr('ผู้ตรวจเยี่ยม',[x.visitor,x.visitorPhone].filter(Boolean).join(' โทร. '))}${tr('หมายเหตุ',x.note)}${tr('สถานที่',x.place)}${tr('พิกัด',x.lat!=null?x.lat+', '+x.lng:'')}${tr('ผู้บันทึกข้อมูล',x.recorder)}</table><div class="pimg">${pics[i].filter(q=>q.src).map(q=>`<img src="${q.src}" alt="">`).join('')}</div>`).join('')}<div class="sig">ลงชื่อ ........................................ ผู้รายงาน<br>( ........................................ )</div>`);
+}
+
+/* ---------- ปุ่มทั้งหมด ---------- */
+const acts={
+  home:()=>go({n:'home'}),
+  unlock:async()=>{if(await need())render()},
+  station:async s=>{if(await need())go({n:'station',s})},
+  patient:pid=>go({n:'patient',pid}),
+  add:async s=>{if(await need())openForm({data:defaults(s)})},
+  again:pid=>{const p=S.pats.get(pid);openForm({pid,data:{...defaults(),...person(p)}})},
+  same:pid=>{readForm();const p=person(S.pats.get(pid));for(const k in p)if(k==='name'||k==='station'||!F.data[k])F.data[k]=p[k];F.pid=pid;renderForm();toast('จะบันทึกเป็นการตรวจเยี่ยมครั้งถัดไป')},
+  edit:editVisit,
+  editSel:()=>{const p=S.pats.get(S.sel);p?editVisit(p.last.id):toast('แตะหมุดผู้ป่วยที่ต้องการแก้ไขก่อน')},
+  cancel:async()=>{const f=F&&F.from,s=F&&F.saved;F=null;clearInterval(clock);if(s)await load();go(f&&f.n!=='form'?f:{n:'home'})},
+  print:()=>({home:printHome,station:()=>printStation(S.view.s),patient:()=>printPatient(S.view.pid)})[S.view.n](),
+  printPat:printPatient,full:()=>fullscreen(true),unfull:()=>fullscreen(false),unsel:()=>S.view.n==='patient'?($('#pop').hidden=true):select(null),
+  cam:()=>$('#cam').click(),pick:()=>$('#pick').click(),locate,
+  rmNew:k=>{const p=F.news.find(x=>x.key===k);if(p&&p.done)F.removed.push(k);F.news=F.news.filter(x=>x.key!==k);previews();photoPin()},
+  usePhoto:()=>photoPin(true),
+  rmOld:k=>{F.removed.push(k);F.olds=F.olds.filter(x=>x.k!==k);previews()},
+  photo:async a=>{const[id,key]=a.split('|');busy('กำลังเปิดภาพ...');try{const r=await call('photo',{id,key});$('#viewer img').src=r.src;$('#viewer').showModal()}catch(e){toast(e.message,1)}busy()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)acts[b.dataset.act](b.dataset.arg)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#mapcard').classList.contains('full')&&!$('dialog[open]'))fullscreen(false)});
+
+(async()=>{
+  try{history.replaceState({n:'home'},'')}catch(e){}
+  render();
+  if(S.token&&await load())return render();
+  try{const r=await raw({action:'summary'});if(!r.ok)throw new Error(r.error);if(!S.loaded){S.summary=r.summary;render()}}
+  catch(e){$('#side').innerHTML=`<div class="card"><div class="empty">โหลดยอดสรุปไม่สำเร็จ<br>${esc(e.message)}</div></div>`}
+})();
+</script>
+</body>
+</html>
