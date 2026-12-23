@@ -373,7 +373,7 @@ function home(){
   const s=perStats(),n=x=>s?x:'–',pm=S.per==='all'?'':'';
   $('#top').innerHTML=`<div class="bar"><h2>ภาพรวมทั้งจังหวัด</h2>${btn('add','add','บันทึกรายงาน','add')}${btn('print','print','พิมพ์รายงาน','print')}</div>
   ${perBar()}<div class="kpis"><div class="kpi k1"><b class="num">${n(s?.patients)}</b><span>${S.per==='all'?'ผู้ป่วยทั้งหมด (ราย)':'ผู้ป่วยที่ตรวจเยี่ยม (ราย)'}</span></div><div class="kpi k2"><b class="num">${n(s?.visits)}</b><span>${S.per==='all'?'ตรวจเยี่ยมสะสม (ครั้ง)':'ตรวจเยี่ยม (ครั้ง)'}</span></div><div class="kpi k3"><b class="num">${n(S.per==='all'?S.summary?.month:s?.visits)}</b><span>${S.per==='all'?'ตรวจเยี่ยมเดือนนี้ (ครั้ง)':'ครั้ง ในช่วงที่เลือก'}</span></div><div class="kpi k4"><b class="num">${n(s?.stations.filter(x=>x.visits).length)}/11</b><span>สภ. ที่รายงานแล้ว</span></div></div>`;
-  $('#maptitle').textContent='แผนที่สถานการณ์';$('#side').innerHTML=stationCard();
+  $('#maptitle').textContent='แผนที่เป้าหมายการตรวจ';$('#side').innerHTML=stationCard();
   const l=perPats();
   $('#below').innerHTML=S.loaded?`<section class="card"><h3 class="h-teal">${S.per==='all'?'รายงานล่าสุด':'รายงานการตรวจเยี่ยม'+esc(perTxt())}</h3>${l.slice(0,S.per==='all'?10:100).map(p=>ptRow(p,1)).join('')||(S.per==='all'?'<div class="empty">ยังไม่มีรายงาน กด "บันทึกรายงาน" เพื่อเริ่มรายแรก</div>':'<div class="empty">ไม่มีการตรวจเยี่ยมในช่วงนี้</div>')}</section>`+repCard():'';
   drawPins(l);if(S.loaded)fit(l);
