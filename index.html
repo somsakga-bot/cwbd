@@ -11,7 +11,7 @@
 <script>
 /* ใช้เมื่อฝากหน้านี้ไว้ที่ GitHub: วาง URL ของ Web app (ลงท้ายด้วย /exec) ระหว่างเครื่องหมาย ''
    ถ้าเปิดผ่านลิงก์ Apps Script โดยตรง ปล่อยว่างไว้ได้ */
-const API_URL = 'https://script.google.com/macros/s/AKfycbzNIgBzpNR7jUEzDywvUDFQyIOzD3bdRysR0C8_Mu4nLaPjGLOvVYAFVOIvlNSiaLSK9A/exec';
+const API_URL = '';
 </script>
 <style>
 :root{color-scheme:light;--maroon:#7a1230;--gold:#d9b13b;--navy:#1f3a6e;--teal:#0f6e68;--purple:#623a96;--orange:#a84a08;--green:#14532d;--red:#e00000;
@@ -379,13 +379,12 @@ function renderForm(){
   <fieldset><h3 class="h-orange">การตรวจเยี่ยม</h3><div class="f">
     <div class="w">ภาพถ่ายการตรวจเยี่ยม <span class="mute" id="pcount"></span><div class="bar" style="margin:6px 0">${btn('edit','camBack','ถ่ายกล้องหลัง','cam')}${btn('print','camFront','ถ่ายกล้องหน้า','cam')}${btn('back','pick','เลือกจากคลังภาพ','img')}</div>
       <input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="pick" accept="image/*" multiple hidden><div class="pv" id="pv"></div><div class="hint" id="pgeo" style="margin-top:8px" hidden></div></div>
-    ${inp('visitor','ผู้ตรวจเยี่ยม','maxlength="120"')}${inp('visitorPhone','เบอร์โทรผู้ตรวจเยี่ยม','inputmode="tel" maxlength="60"')}
+    ${inp('visitor','ผู้ตรวจเยี่ยม (ระบบบันทึกเป็นผู้บันทึกข้อมูลอัตโนมัติ) <span class="req">*</span>','maxlength="120"','w')}${inp('visitorPhone','เบอร์โทรผู้ตรวจเยี่ยม','inputmode="tel" maxlength="60"')}
     <label class="w">หมายเหตุ<textarea name="note" maxlength="2000">${esc(d.note)}</textarea></label></div></fieldset>
   <fieldset><h3 class="h-green">วันเวลา พิกัด และสถานที่ (อัตโนมัติ)</h3><div class="f">
     <div>วันเวลา<br><span id="now" style="font-weight:400"></span></div><div>พิกัด<br><span id="geo" style="font-weight:400"></span></div>
     <div class="w">สถานที่<br><span id="plc" style="font-weight:400"></span></div>
     <div class="w"><div id="fmap"></div><p class="mute" style="font-weight:400;margin:6px 0">ระบบปักหมุดตามพิกัด GPS ตอนถ่ายภาพ ลากหมุดหรือแตะแผนที่เพื่อปรับได้</p>${btn('sm add','locate','อ่านพิกัดปัจจุบัน','pin')}</div></div></fieldset>
-  <fieldset><h3 class="h-maroon">ผู้บันทึกข้อมูล</h3><div class="f">${inp('recorder',(F.edit?'ชื่อผู้แก้ไขข้อมูล':'ชื่อผู้บันทึกข้อมูล')+' <span class="req">*</span>','maxlength="120"','w')}</div></fieldset>
   <p class="err" id="ferr" role="alert"></p>
   <div class="bar">${btn('back','cancel','ย้อนกลับ','back')}<button class="btn add" style="flex:1;min-height:54px;font-size:18px">${F.edit?'บันทึกการแก้ไข':'บันทึกรายงาน'}</button></div></form>`;
   $('#form').onsubmit=submit;$('#form').addEventListener('input',e=>e.target.classList.remove('bad'));$('#cam').onchange=$('#pick').onchange=addFiles;
@@ -401,7 +400,7 @@ function dupCheck(){
   const n=norm(f.name.value),p=n.length>3&&patsOf(f.station.value).find(x=>norm(x.last.name)===n);
   box.hidden=!p;if(p)box.innerHTML=`มีชื่อ <b>${esc(p.last.name)}</b> (${esc(p.last.station)}) อยู่แล้ว ถ้าเป็นคนเดียวกันให้กดปุ่มนี้ ยอดผู้ป่วยจะไม่นับซ้ำ<br>${btn('sm edit','same','เป็นคนเดียวกัน','add',p.pid)}`;
 }
-function readForm(){const f=$('#form').elements;for(const k of['station','name','age','address','phone','symptom','relative','relPhone','visitor','visitorPhone','note','recorder'])F.data[k]=f[k].value.trim()}
+function readForm(){const f=$('#form').elements;for(const k of['station','name','age','address','phone','symptom','relative','relPhone','visitor','visitorPhone','note'])F.data[k]=f[k].value.trim();F.data.recorder=F.edit?(store.get('mh_vis')||F.data.visitor):F.data.visitor}
 let gseq=0;
 function locate(){
   if(!navigator.geolocation){F.gmsg='อุปกรณ์นี้อ่านพิกัดไม่ได้ แตะแผนที่เพื่อปักหมุดเอง';return showGeo()}
@@ -522,7 +521,7 @@ const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.re
 let sending=false;
 async function submit(e){
   e.preventDefault();if(sending)return;readForm();const d=F.data,f=$('#form').elements;$$('#form .bad').forEach(x=>x.classList.remove('bad'));
-  const bad=[['station','เลือก สภ.'],['name','ใส่ชื่อ นามสกุล ผู้ป่วย'],['recorder',F.edit?'ใส่ชื่อผู้แก้ไขข้อมูล':'ใส่ชื่อผู้บันทึกข้อมูล']].filter(x=>!d[x[0]]);
+  const bad=[['station','เลือก สภ.'],['name','ใส่ชื่อ นามสกุล ผู้ป่วย'],['visitor','ใส่ชื่อผู้ตรวจเยี่ยม']].filter(x=>!d[x[0]]);
   if(d.age&&!(/^\d+$/.test(d.age)&&+d.age<=120))bad.push(['age','แก้อายุให้เป็นตัวเลข 0-120']);
   if(bad.length){bad.forEach(x=>f[x[0]].classList.add('bad'));$('#ferr').textContent='กรุณา'+bad.map(x=>x[1]).join(' และ');f[bad[0][0]].focus();return}
   $('#ferr').textContent='';sending=true;busy('กำลังบันทึกข้อมูล กรุณารอสักครู่...');
@@ -530,7 +529,7 @@ async function submit(e){
     const r=await call('save',{data:{...d,id:F.id,pid:F.pid,edit:F.edit,removePhotos:F.removed}});F.saved=true;
     const todo=F.news.filter(p=>!p.done);let i=0;
     for(const p of todo){busy(`กำลังส่งภาพ ${++i} จาก ${todo.length}...`);await call('addPhoto',{id:F.id,key:p.key,full:await b64(p.blob),thumb:p.thumb.split(',')[1],at:p.at,lat:p.geo?.lat,lng:p.geo?.lng,geoSrc:p.geo?.src});p.done=true}
-    store.set('mh_st',d.station);store.set('mh_rec',d.recorder);if(d.visitor){store.set('mh_vis',d.visitor);store.set('mh_vtel',d.visitorPhone)}
+    store.set('mh_st',d.station);if(!F.edit&&d.visitor){store.set('mh_vis',d.visitor);store.set('mh_vtel',d.visitorPhone)}
     delete S.thumbs[F.id];F=null;
     if(await load())go({n:'patient',pid:r.pid});else go({n:'home'});
     toast('บันทึกเรียบร้อยแล้ว');
@@ -540,9 +539,9 @@ async function submit(e){
 async function editVisit(id){
   const v=S.rows.find(r=>r.id===id);if(!v)return;let olds=[];
   if(v.photoCount){busy('กำลังโหลดภาพเดิม...');try{olds=await getThumbs(id)}catch(e){olds=v.photoKeys.map(k=>({k,src:''}))}busy()}
-  const data={...v};data.recorder=store.get('mh_rec');openForm({id,pid:v.pid,edit:true,time:v.time,data,olds:[...olds]});
+  const data={...v};openForm({id,pid:v.pid,edit:true,time:v.time,data,olds:[...olds]});
 }
-const defaults=s=>({station:s||store.get('mh_st'),recorder:store.get('mh_rec'),visitor:store.get('mh_vis'),visitorPhone:store.get('mh_vtel')});
+const defaults=s=>({station:s||store.get('mh_st'),visitor:store.get('mh_vis'),visitorPhone:store.get('mh_vtel')});
 const person=p=>{const v=p.last;return{station:v.station,name:v.name,age:v.age,address:v.address,phone:v.phone,symptom:v.symptom,relative:v.relative,relPhone:v.relPhone}};
 
 /* ---------- พิมพ์ ---------- */
