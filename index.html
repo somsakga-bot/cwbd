@@ -334,14 +334,14 @@ function fullscreen(on){
 }
 
 /* ---------- ภาพ ---------- */
-const cap=p=>[p.at?'ถ่ายเมื่อ '+dt(p.at):'',p.lat!=null?`พิกัด ${p.lat}, ${p.lng}`:'',p.place||''].filter(Boolean);
+const cap=p=>p.at?['ถ่ายเมื่อ '+day(p.at)]:[];
 async function getThumbs(id){return S.thumbs[id]??=call('thumbs',{id}).then(r=>r.photos).catch(e=>{delete S.thumbs[id];throw e})}
 function photos(){
   $$('[data-ph]').forEach(async e=>{
     const id=e.dataset.ph,v=S.rows.find(r=>r.id===id),max=+e.dataset.max||99;delete e.dataset.ph;e.removeAttribute('data-ph');
     if(!v||!v.photoCount){e.className='mute';e.style.padding=e.closest('#pop')?'6px 0':'8px 16px';e.textContent='ยังไม่มีภาพถ่าย';return}
     e.innerHTML='<button type="button" aria-label="กำลังโหลดภาพ"></button>'.repeat(Math.min(max,v.photoCount));
-    try{const t=await getThumbs(id);const small=max<99;e.innerHTML=t.slice(0,max).map((p,i)=>`<figure><button type="button" data-act="photo" data-arg="${esc(id+'|'+p.k)}" aria-label="เปิดภาพที่ ${i+1}"><img src="${p.src}" alt="ภาพตรวจเยี่ยมที่ ${i+1}"></button>${small?'':`<figcaption>${cap(p).map(esc).join('<br>')||'ไม่มีข้อมูลวันเวลาและพิกัดของภาพ'}</figcaption>`}</figure>`).join('')}
+    try{const t=await getThumbs(id);const small=max<99;e.innerHTML=t.slice(0,max).map((p,i)=>`<figure><button type="button" data-act="photo" data-arg="${esc(id+'|'+p.k)}" aria-label="เปิดภาพที่ ${i+1}"><img src="${p.src}" alt="ภาพตรวจเยี่ยมที่ ${i+1}"></button>${small?'':`<figcaption>${cap(p).map(esc).join('<br>')||'ไม่มีข้อมูลวันที่ของภาพ'}</figcaption>`}</figure>`).join('')}
     catch(x){e.textContent='โหลดภาพไม่สำเร็จ เปิดหน้านี้ใหม่อีกครั้ง'}
   });
 }
